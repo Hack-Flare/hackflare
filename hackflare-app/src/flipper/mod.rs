@@ -13,6 +13,9 @@ use sqlx::{PgPool, query_as};
 use tokio::sync::{Mutex, RwLock};
 use uuid::Uuid;
 
+/// Replaces the public home page with a redirect to the dashboard.
+pub const DISABLE_HOME_PAGE: &str = "disable_home_page";
+
 #[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
 pub struct FeatureFlag {
     pub id: Uuid,

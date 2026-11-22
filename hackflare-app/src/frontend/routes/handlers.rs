@@ -15,6 +15,7 @@ use axum_extra::extract::{CookieJar, cookie::{Cookie, SameSite}};
 use crate::{
     auth::{middleware, routes as auth_routes},
     client_ip::ClientIp,
+    flipper::DISABLE_HOME_PAGE,
     frontend::pages::{
         ErrorTemplate, ForgotPasswordTemplate, HomeTemplate, LoginTemplate, PublicHeader,
         RegisterTemplate, ResetPasswordTemplate,
@@ -166,15 +167,20 @@ pub async fn public_header(state: &AppState, headers: &HeaderMap) -> PublicHeade
     }
 }
 
-pub async fn home(State(state): State<AppState>, headers: HeaderMap) -> HomeTemplate {
+/// `GET /`: renders the home page unless `disable_home_page` is enabled.
+pub async fn home(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    if state
+        .flags
+        .is_enabled(DISABLE_HOME_PAGE)
+        .await
+        .unwrap_or(false)
+    {
+        return Redirect::to("/dash").into_response();
+    }
     HomeTemplate {
         header: public_header(&state, &headers).await,
     }
-}
-
-/// `GET /` when `DISABLE_HOME_PAGE` is set. `/dash` handles auth itself.
-pub async fn dashboard_redirect() -> Redirect {
-    Redirect::to("/dash")
+    .into_response()
 }
 
 #[derive(Debug, Deserialize)]

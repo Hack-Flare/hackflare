@@ -319,7 +319,6 @@ Optional:
 | `DNS_BIND_ADDR` | `0.0.0.0:5353` | DNS bind address. |
 | `FRONTEND_STATIC_DIR` | `<crate>/static` | Static asset directory. |
 | `CLIENT_IP_SOURCE` | `ConnectInfo` | How the client IP is resolved. |
-| `DISABLE_HOME_PAGE` | `false` | When true, `/` redirects to `/dash`. |
 | `SESSION_INACTIVITY_MINUTES` | `15` | OAuth session inactivity window. |
 | `ACCESS_TOKEN_MINUTES` | `15` | `jwt` cookie lifetime. |
 | `REFRESH_TOKEN_DAYS` | `30` | `refresh_jwt` cookie lifetime. |

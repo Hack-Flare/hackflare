@@ -21,7 +21,7 @@ use crate::{
     },
     auth::password_reset::PasswordResetService,
     config::Config,
-    flipper::FeatureFlags,
+    flipper::{DISABLE_HOME_PAGE, FeatureFlags},
 };
 
 #[derive(Clone, FromRef)]
@@ -140,6 +140,13 @@ impl AppState {
         let api_keys = ApiKeysService::new(db.clone());
         let flags = FeatureFlags::new(db.clone());
         flags.initialize().await?;
+        flags
+            .register(
+                DISABLE_HOME_PAGE,
+                "frontend",
+                "Redirect / to the dashboard instead of rendering the public home page.",
+            )
+            .await?;
 
         let dns_config = DnsConfig::from_env();
         let persistence: Arc<dyn ZonePersistence> = Arc::new(PostgresPersistence::new(db.clone()));
