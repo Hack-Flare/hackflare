@@ -1,9 +1,9 @@
 mod config;
-mod dns;
-mod monitor;
+pub mod dns;
+pub mod monitor;
 mod report;
-mod server;
-mod simulator;
+pub mod server;
+pub mod simulator;
 pub mod summary;
 
 pub use config::Config;

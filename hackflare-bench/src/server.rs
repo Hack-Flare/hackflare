@@ -5,8 +5,8 @@ use tokio::time::{Duration, sleep};
 
 /// A self-hosted hackflare-app instance launched for benchmarking.
 pub struct Server {
-    child: Option<Child>,
-    port: u16,
+    pub child: Option<Child>,
+    pub port: u16,
 }
 
 impl Server {
@@ -81,19 +81,5 @@ impl Drop for Server {
         if let Some(mut child) = self.child.take() {
             let _ = child.kill();
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn child_id_defaults_to_zero_when_none() {
-        let server = Server {
-            child: None,
-            port: 18080,
-        };
-        assert_eq!(server.child_id(), 0);
     }
 }
