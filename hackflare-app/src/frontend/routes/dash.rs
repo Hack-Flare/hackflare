@@ -14,6 +14,7 @@ use crate::{
     },
     api::services::notifications as notifications_service,
     auth::middleware,
+    flipper::{FeatureFlag, KIND_TEXT},
     frontend::models::{
         AdminStats, AdminUser, AdminZone, ApiKey, AuthenticatedUser, CreatedApiKey, DnsRecord,
         DnsZone, FeatureFlagGroup, FeatureFlagView, Notification, QueryLogsSummary,
@@ -218,16 +219,46 @@ async fn fetch_admin_users(state: &AppState) -> Vec<AdminUser> {
     .collect()
 }
 
-/// Registered feature flags, grouped by tag for the admin panel.
-async fn fetch_feature_flag_groups(state: &AppState) -> Vec<FeatureFlagGroup> {
+/// Registered feature flags, filtered and grouped by tag for the admin panel.
+pub fn feature_flag_groups(
+    mut flags: Vec<FeatureFlag>,
+    query: &str,
+    tag: &str,
+    sort: &str,
+) -> Vec<FeatureFlagGroup> {
+    flags.sort_by(|left, right| {
+        left.tag.cmp(&right.tag).then_with(|| match sort {
+            "updated" => right
+                .updated_at
+                .cmp(&left.updated_at)
+                .then_with(|| left.key.cmp(&right.key)),
+            "status" => feature_flag_status_rank(left)
+                .cmp(&feature_flag_status_rank(right))
+                .then_with(|| left.key.cmp(&right.key)),
+            _ => left.key.cmp(&right.key),
+        })
+    });
+
+    let query = query.trim().to_lowercase();
+    let tag = tag.trim();
     let mut groups: Vec<FeatureFlagGroup> = Vec::new();
-    for flag in state.flags.list().await.unwrap_or_default() {
+    for flag in flags {
+        if !tag.is_empty() && flag.tag != tag {
+            continue;
+        }
+        if !query.is_empty()
+            && !flag.key.to_lowercase().contains(&query)
+            && !flag.description.to_lowercase().contains(&query)
+        {
+            continue;
+        }
         let view = FeatureFlagView {
             key: flag.key,
             description: flag.description,
             enabled: flag.enabled,
-            is_text: flag.kind == crate::flipper::KIND_TEXT,
+            is_text: flag.kind == KIND_TEXT,
             value: flag.value,
+            default_value: flag.default_value,
             updated_at: flag.updated_at.format("%Y-%m-%d %H:%M UTC").to_string(),
         };
         match groups.iter_mut().find(|group| group.tag == flag.tag) {
@@ -239,6 +270,23 @@ async fn fetch_feature_flag_groups(state: &AppState) -> Vec<FeatureFlagGroup> {
         }
     }
     groups
+}
+
+fn feature_flag_status_rank(flag: &FeatureFlag) -> u8 {
+    if flag.kind == KIND_TEXT {
+        2
+    } else if flag.enabled {
+        0
+    } else {
+        1
+    }
+}
+
+pub fn feature_flag_tags(flags: &[FeatureFlag]) -> Vec<String> {
+    let mut tags: Vec<String> = flags.iter().map(|flag| flag.tag.clone()).collect();
+    tags.sort();
+    tags.dedup();
+    tags
 }
 
 async fn fetch_admin_zones(state: &AppState) -> Vec<AdminZone> {
@@ -415,6 +463,7 @@ fn notice_text(code: &str) -> Option<&'static str> {
         "feature_enabled" => "Feature enabled.",
         "feature_disabled" => "Feature disabled.",
         "feature_value_saved" => "Feature value saved.",
+        "feature_value_reset" => "Feature value reset to default.",
         _ => return None,
     })
 }
@@ -664,6 +713,10 @@ fn dashboard_page(
         stats: None,
         feature_flag_groups: Vec::new(),
         feature_flag_count: 0,
+        feature_flag_tags: Vec::new(),
+        feature_flag_query: String::new(),
+        feature_flag_tag: String::new(),
+        feature_flag_sort: "key".to_string(),
         traffic_summary: None,
         traffic_timeseries: Vec::new(),
         message: None,
@@ -943,10 +996,18 @@ pub async fn admin_post(
     redirect_with("/dash/admin", result)
 }
 
+#[derive(Debug, Default, Deserialize)]
+pub struct FeatureFlagParams {
+    q: Option<String>,
+    tag: Option<String>,
+    sort: Option<String>,
+}
+
 /// `GET /dash/admin/flags`: feature flags grouped by tag.
 pub async fn admin_flags_get(
     State(state): State<AppState>,
     Query(flash): Query<Flash>,
+    Query(params): Query<FeatureFlagParams>,
     headers: HeaderMap,
 ) -> Response {
     let user = match require_user(&state, &headers).await {
@@ -965,12 +1026,22 @@ pub async fn admin_flags_get(
     );
     page.description = "Toggle boolean features or edit text values by tag. Changes are saved immediately."
         .to_string();
-    page.feature_flag_groups = fetch_feature_flag_groups(&state).await;
-    page.feature_flag_count = page
-        .feature_flag_groups
-        .iter()
-        .map(|group| group.flags.len() as i64)
-        .sum();
+
+    let flags = state.flags.list().await.unwrap_or_default();
+    let sort = match params.sort.as_deref() {
+        Some("updated") => "updated",
+        Some("status") => "status",
+        _ => "key",
+    };
+    let query = params.q.unwrap_or_default();
+    let tag = params.tag.unwrap_or_default();
+
+    page.feature_flag_tags = feature_flag_tags(&flags);
+    page.feature_flag_query = query.clone();
+    page.feature_flag_tag = tag.clone();
+    page.feature_flag_sort = sort.to_string();
+    page.feature_flag_groups = feature_flag_groups(flags, &query, &tag, sort);
+    page.feature_flag_count = state.flags.count().await.unwrap_or(0);
     flash.apply(&mut page);
     page.into_response()
 }
@@ -981,6 +1052,12 @@ pub struct FeatureFlagForm {
     key: String,
     #[serde(default)]
     value: String,
+    #[serde(default)]
+    q: String,
+    #[serde(default)]
+    tag: String,
+    #[serde(default)]
+    sort: String,
 }
 
 /// `POST /dash/admin/flags`: enable or disable a boolean flag, or save a text flag value.
@@ -999,7 +1076,7 @@ pub async fn admin_flags_post(
 
     let key = form.key.trim();
     if key.is_empty() {
-        return redirect_with("/dash/admin/flags", Err("feature_not_found"));
+        return redirect_with_flags(&form, Err("feature_not_found"));
     }
 
     let result = match form.action.as_str() {
@@ -1022,7 +1099,35 @@ pub async fn admin_flags_post(
             Ok(None) => Err("feature_not_found"),
             Err(_) => Err("internal"),
         },
+        "reset" => match state.flags.reset_value(key, Some(&user.id)).await {
+            Ok(Some(_)) => Ok("feature_value_reset"),
+            Ok(None) => Err("feature_not_found"),
+            Err(_) => Err("internal"),
+        },
         _ => Err("invalid_request"),
     };
-    redirect_with("/dash/admin/flags", result)
+    redirect_with_flags(&form, result)
 }
+
+fn redirect_with_flags(form: &FeatureFlagForm, result: Result<&str, &str>) -> Response {
+    let mut params = Vec::new();
+    match result {
+        Ok(code) => params.push(format!("notice={code}")),
+        Err(code) => params.push(format!("error={code}")),
+    }
+    if !form.q.trim().is_empty() {
+        params.push(format!("q={}", query_value(form.q.trim())));
+    }
+    if !form.tag.trim().is_empty() {
+        params.push(format!("tag={}", query_value(form.tag.trim())));
+    }
+    if matches!(form.sort.as_str(), "updated" | "status") {
+        params.push(format!("sort={}", form.sort));
+    }
+    Redirect::to(&format!("/dash/admin/flags?{}", params.join("&"))).into_response()
+}
+
+fn query_value(value: &str) -> String {
+    percent_encoding::utf8_percent_encode(value, percent_encoding::NON_ALPHANUMERIC).to_string()
+}
+

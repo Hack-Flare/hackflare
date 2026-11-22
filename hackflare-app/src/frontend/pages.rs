@@ -239,6 +239,11 @@ pub struct DashboardTemplate {
     /// Registered feature flags grouped by tag for the admin panel.
     pub feature_flag_groups: Vec<FeatureFlagGroup>,
     pub feature_flag_count: i64,
+    /// Every registered tag, for the feature flag category filter.
+    pub feature_flag_tags: Vec<String>,
+    pub feature_flag_query: String,
+    pub feature_flag_tag: String,
+    pub feature_flag_sort: String,
     pub traffic_summary: Option<TrafficSummary>,
     pub traffic_timeseries: Vec<TimeseriesPoint>,
     pub message: Option<String>,

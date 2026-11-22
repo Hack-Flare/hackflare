@@ -120,6 +120,7 @@ pub struct FeatureFlagView {
     pub enabled: bool,
     pub is_text: bool,
     pub value: String,
+    pub default_value: String,
     pub updated_at: String,
 }
 

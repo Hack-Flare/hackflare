@@ -3677,10 +3677,20 @@ select.input option {
 .flag-updated { color: var(--muted-foreground); font-size: 11px; }
 .flag-value-form { display: flex; align-items: center; gap: 8px; }
 .flag-value-input { width: 16rem; }
+.flag-default { color: var(--muted-foreground); font-size: 11px; }
+.flags-filter { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.flags-filter .filter-field { width: 220px; margin-left: 0; }
+.flags-select { width: auto; min-width: 9rem; }
 
 @media (max-width: 768px) {
   .flag-value-form { justify-self: stretch; width: 100%; }
   .flag-value-input { flex: 1; min-width: 0; width: auto; }
+}
+
+@media (max-width: 560px) {
+  .flags-filter { width: 100%; }
+  .flags-filter .filter-field { flex: 1; width: auto; }
+  .flags-select { flex: 1; }
 }
 .admin-users-head { grid-template-columns: minmax(8rem, 1fr) minmax(10rem, 1.4fr) auto auto; }
 .admin-zones-head { grid-template-columns: minmax(8rem, 1fr) minmax(10rem, 1.4fr) auto; }

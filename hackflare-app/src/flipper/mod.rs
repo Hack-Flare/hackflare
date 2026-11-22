@@ -2,7 +2,7 @@
 //!
 //! Flags are disabled by default.
 //! A feature becomes toggleable in the admin dashboard after it is registered.
-//! Boolean flags stay disabled until enabled, while text flags keep their last saved value.
+//! Boolean flags stay disabled until enabled, while text flags keep their last saved value and registered default.
 
 use std::{collections::HashMap, sync::Arc, time::Duration};
 
@@ -31,6 +31,7 @@ pub struct FeatureFlag {
     pub kind: String,
     pub enabled: bool,
     pub value: String,
+    pub default_value: String,
     pub updated_by: Option<String>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
@@ -74,7 +75,7 @@ impl FeatureFlags {
         let _update = self.cache_update.lock().await;
         let rows = query_as::<_, FeatureFlag>(
             r#"
-            SELECT id, key, tag, description, kind, enabled, value, updated_by, created_at, updated_at
+            SELECT id, key, tag, description, kind, enabled, value, default_value, updated_by, created_at, updated_at
             FROM feature_flags
             ORDER BY tag, key
             "#,
@@ -159,17 +160,18 @@ impl FeatureFlags {
         let _update = self.cache_update.lock().await;
         let flag = query_as::<_, FeatureFlag>(
             r#"
-            INSERT INTO feature_flags (key, tag, description, kind, value)
-            VALUES ($1, $2, $3, $4, $5)
+            INSERT INTO feature_flags (key, tag, description, kind, value, default_value)
+            VALUES ($1, $2, $3, $4, $5, $5)
             ON CONFLICT (key) DO UPDATE
             SET tag = EXCLUDED.tag,
                 description = EXCLUDED.description,
                 kind = EXCLUDED.kind,
+                default_value = EXCLUDED.default_value,
                 value = CASE
                     WHEN feature_flags.kind = EXCLUDED.kind THEN feature_flags.value
                     ELSE EXCLUDED.value
                 END
-            RETURNING id, key, tag, description, kind, enabled, value, updated_by, created_at, updated_at
+            RETURNING id, key, tag, description, kind, enabled, value, default_value, updated_by, created_at, updated_at
             "#,
         )
         .bind(key)
@@ -199,7 +201,7 @@ impl FeatureFlags {
             UPDATE feature_flags
             SET enabled = $2, updated_by = $3, updated_at = NOW()
             WHERE key = $1 AND kind = $4
-            RETURNING id, key, tag, description, kind, enabled, value, updated_by, created_at, updated_at
+            RETURNING id, key, tag, description, kind, enabled, value, default_value, updated_by, created_at, updated_at
             "#,
         )
         .bind(key)
@@ -230,11 +232,40 @@ impl FeatureFlags {
             UPDATE feature_flags
             SET value = $2, updated_by = $3, updated_at = NOW()
             WHERE key = $1 AND kind = $4
-            RETURNING id, key, tag, description, kind, enabled, value, updated_by, created_at, updated_at
+            RETURNING id, key, tag, description, kind, enabled, value, default_value, updated_by, created_at, updated_at
             "#,
         )
         .bind(key)
         .bind(value)
+        .bind(updated_by)
+        .bind(KIND_TEXT)
+        .fetch_optional(&self.db)
+        .await?;
+        if let Some(flag) = &flag {
+            self.cache
+                .write()
+                .await
+                .insert(flag.key.clone(), flag.clone());
+        }
+        Ok(flag)
+    }
+
+    /// Restore a text flag to its registered default. Returns `None` when the flag is missing or not text.
+    pub async fn reset_value(
+        &self,
+        key: &str,
+        updated_by: Option<&str>,
+    ) -> Result<Option<FeatureFlag>> {
+        let _update = self.cache_update.lock().await;
+        let flag = query_as::<_, FeatureFlag>(
+            r#"
+            UPDATE feature_flags
+            SET value = default_value, updated_by = $2, updated_at = NOW()
+            WHERE key = $1 AND kind = $3
+            RETURNING id, key, tag, description, kind, enabled, value, default_value, updated_by, created_at, updated_at
+            "#,
+        )
+        .bind(key)
         .bind(updated_by)
         .bind(KIND_TEXT)
         .fetch_optional(&self.db)
