@@ -118,6 +118,8 @@ pub struct FeatureFlagView {
     pub key: String,
     pub description: String,
     pub enabled: bool,
+    pub is_text: bool,
+    pub value: String,
     pub updated_at: String,
 }
 

@@ -226,6 +226,8 @@ async fn fetch_feature_flag_groups(state: &AppState) -> Vec<FeatureFlagGroup> {
             key: flag.key,
             description: flag.description,
             enabled: flag.enabled,
+            is_text: flag.kind == crate::flipper::KIND_TEXT,
+            value: flag.value,
             updated_at: flag.updated_at.format("%Y-%m-%d %H:%M UTC").to_string(),
         };
         match groups.iter_mut().find(|group| group.tag == flag.tag) {
@@ -412,6 +414,7 @@ fn notice_text(code: &str) -> Option<&'static str> {
         "admin_removed" => "Admin access removed.",
         "feature_enabled" => "Feature enabled.",
         "feature_disabled" => "Feature disabled.",
+        "feature_value_saved" => "Feature value saved.",
         _ => return None,
     })
 }
@@ -960,7 +963,8 @@ pub async fn admin_flags_get(
         "Feature flags",
         &state.config.dns_nameservers,
     );
-    page.description = "Toggle features by tag. Changes are saved immediately.".to_string();
+    page.description = "Toggle boolean features or edit text values by tag. Changes are saved immediately."
+        .to_string();
     page.feature_flag_groups = fetch_feature_flag_groups(&state).await;
     page.feature_flag_count = page
         .feature_flag_groups
@@ -975,9 +979,11 @@ pub async fn admin_flags_get(
 pub struct FeatureFlagForm {
     action: String,
     key: String,
+    #[serde(default)]
+    value: String,
 }
 
-/// `POST /dash/admin/flags`: enable or disable a feature flag.
+/// `POST /dash/admin/flags`: enable or disable a boolean flag, or save a text flag value.
 pub async fn admin_flags_post(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -991,25 +997,32 @@ pub async fn admin_flags_post(
         return not_found().await;
     }
 
-    let enabled = match form.action.as_str() {
-        "enable" => true,
-        "disable" => false,
-        _ => return redirect_with("/dash/admin/flags", Err("invalid_request")),
-    };
     let key = form.key.trim();
     if key.is_empty() {
         return redirect_with("/dash/admin/flags", Err("feature_not_found"));
     }
 
-    let result = match state
-        .flags
-        .set_enabled(key, enabled, Some(&user.id))
-        .await
-    {
-        Ok(Some(_)) if enabled => Ok("feature_enabled"),
-        Ok(Some(_)) => Ok("feature_disabled"),
-        Ok(None) => Err("feature_not_found"),
-        Err(_) => Err("internal"),
+    let result = match form.action.as_str() {
+        "enable" => match state.flags.set_enabled(key, true, Some(&user.id)).await {
+            Ok(Some(_)) => Ok("feature_enabled"),
+            Ok(None) => Err("feature_not_found"),
+            Err(_) => Err("internal"),
+        },
+        "disable" => match state.flags.set_enabled(key, false, Some(&user.id)).await {
+            Ok(Some(_)) => Ok("feature_disabled"),
+            Ok(None) => Err("feature_not_found"),
+            Err(_) => Err("internal"),
+        },
+        "set" => match state
+            .flags
+            .set_value(key, form.value.trim(), Some(&user.id))
+            .await
+        {
+            Ok(Some(_)) => Ok("feature_value_saved"),
+            Ok(None) => Err("feature_not_found"),
+            Err(_) => Err("internal"),
+        },
+        _ => Err("invalid_request"),
     };
     redirect_with("/dash/admin/flags", result)
 }

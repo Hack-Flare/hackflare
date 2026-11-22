@@ -1,7 +1,7 @@
 <div class="page-head">
   <div>
     <h1>Feature flags</h1>
-    <p class="page-sub">Toggle features by tag. Changes are saved immediately.</p>
+    <p class="page-sub">Toggle boolean features or edit text values by tag. Changes are saved immediately.</p>
   </div>
 </div>
 
@@ -29,12 +29,22 @@
       <span class="flag-updated">Updated {{ flag.updated_at }}</span>
     </span>
     <span>
-      {% if flag.enabled %}
+      {% if flag.is_text %}
+      <span class="status-pill">Text</span>
+      {% else if flag.enabled %}
       <span class="status-pill status-pill-live">Enabled</span>
       {% else %}
       <span class="status-pill">Disabled</span>
       {% endif %}
     </span>
+    {% if flag.is_text %}
+    <form class="admin-user-actions flag-value-form" method="post" action="/dash/admin/flags">
+      <input type="hidden" name="action" value="set" />
+      <input type="hidden" name="key" value="{{ flag.key }}" />
+      <input class="input flag-value-input" type="text" name="value" value="{{ flag.value }}" aria-label="{{ flag.key }} value" />
+      <button class="btn btn-ghost btn-compact" type="submit">Save</button>
+    </form>
+    {% else %}
     <form class="admin-user-actions" method="post" action="/dash/admin/flags">
       <input type="hidden" name="key" value="{{ flag.key }}" />
       {% if flag.enabled %}
@@ -45,6 +55,7 @@
       <button class="btn btn-ghost btn-compact" type="submit">Enable</button>
       {% endif %}
     </form>
+    {% endif %}
   </div>
   {% endfor %}
 </section>

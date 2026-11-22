@@ -3675,6 +3675,13 @@ select.input option {
 .flag-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .flag-description { color: var(--muted-foreground); font-size: 12px; }
 .flag-updated { color: var(--muted-foreground); font-size: 11px; }
+.flag-value-form { display: flex; align-items: center; gap: 8px; }
+.flag-value-input { width: 16rem; }
+
+@media (max-width: 768px) {
+  .flag-value-form { justify-self: stretch; width: 100%; }
+  .flag-value-input { flex: 1; min-width: 0; width: auto; }
+}
 .admin-users-head { grid-template-columns: minmax(8rem, 1fr) minmax(10rem, 1.4fr) auto auto; }
 .admin-zones-head { grid-template-columns: minmax(8rem, 1fr) minmax(10rem, 1.4fr) auto; }
 .admin-user-actions { justify-self: end; }
