@@ -3,29 +3,28 @@
     <h1>Feature flags</h1>
     <p class="page-sub">Toggle boolean features or edit text values by tag. Changes are saved immediately.</p>
   </div>
-  {% if feature_flag_count > 0 %}
-  <div class="page-head-actions">
-    <form method="get" action="/dash/admin/flags" class="flags-filter">
-      <label class="filter-field">
-        <span class="lucide-icon icon-search" aria-hidden="true"></span>
-        <input name="q" value="{{ feature_flag_query }}" placeholder="Search flags" aria-label="Search feature flags" />
-      </label>
-      <select class="input flags-select" name="tag" aria-label="Filter by category">
-        <option value="">All categories</option>
-        {% for tag in feature_flag_tags %}
-        <option value="{{ tag }}" {% if feature_flag_tag == tag.as_str() %}selected{% endif %}>{{ tag }}</option>
-        {% endfor %}
-      </select>
-      <select class="input flags-select" name="sort" aria-label="Sort feature flags">
-        <option value="key" {% if feature_flag_sort == "key" %}selected{% endif %}>Name</option>
-        <option value="updated" {% if feature_flag_sort == "updated" %}selected{% endif %}>Recently updated</option>
-        <option value="status" {% if feature_flag_sort == "status" %}selected{% endif %}>Status</option>
-      </select>
-      <button class="btn btn-outline btn-compact" type="submit">Apply</button>
-    </form>
-  </div>
-  {% endif %}
 </div>
+
+{% if feature_flag_count > 0 %}
+<form method="get" action="/dash/admin/flags" class="flags-filter">
+  <label class="filter-field">
+    <span class="lucide-icon icon-search" aria-hidden="true"></span>
+    <input name="q" value="{{ feature_flag_query }}" placeholder="Search flags" aria-label="Search feature flags" />
+  </label>
+  <select class="input flags-select" name="tag" aria-label="Filter by category">
+    <option value="">All categories</option>
+    {% for tag in feature_flag_tags %}
+    <option value="{{ tag }}" {% if feature_flag_tag == tag.as_str() %}selected{% endif %}>{{ tag }}</option>
+    {% endfor %}
+  </select>
+  <select class="input flags-select" name="sort" aria-label="Sort feature flags">
+    <option value="key" {% if feature_flag_sort == "key" %}selected{% endif %}>Name</option>
+    <option value="updated" {% if feature_flag_sort == "updated" %}selected{% endif %}>Recently updated</option>
+    <option value="status" {% if feature_flag_sort == "status" %}selected{% endif %}>Status</option>
+  </select>
+  <button class="btn btn-outline btn-compact" type="submit">Apply</button>
+</form>
+{% endif %}
 
 {% if feature_flag_count == 0 %}
 <section class="domains-panel">

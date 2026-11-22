@@ -3678,19 +3678,28 @@ select.input option {
 .flag-value-form { display: flex; align-items: center; gap: 8px; }
 .flag-value-input { width: 16rem; }
 .flag-default { color: var(--muted-foreground); font-size: 11px; }
-.flags-filter { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.flags-filter .filter-field { width: 220px; margin-left: 0; }
+.flags-filter {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) auto auto auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.flags-filter .filter-field { width: 100%; min-width: 0; margin-left: 0; }
 .flags-select { width: auto; min-width: 9rem; }
 
 @media (max-width: 768px) {
   .flag-value-form { justify-self: stretch; width: 100%; }
   .flag-value-input { flex: 1; min-width: 0; width: auto; }
+  .flags-filter { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .flags-filter .filter-field { grid-column: 1 / -1; }
+  .flags-select { width: 100%; min-width: 0; }
 }
 
 @media (max-width: 560px) {
-  .flags-filter { width: 100%; }
-  .flags-filter .filter-field { flex: 1; width: auto; }
-  .flags-select { flex: 1; }
+  .flags-filter { grid-template-columns: minmax(0, 1fr); }
+  .flags-filter .filter-field { grid-column: auto; }
+  .flags-filter .btn { width: 100%; }
 }
 .admin-users-head { grid-template-columns: minmax(8rem, 1fr) minmax(10rem, 1.4fr) auto auto; }
 .admin-zones-head { grid-template-columns: minmax(8rem, 1fr) minmax(10rem, 1.4fr) auto; }
