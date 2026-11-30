@@ -6,6 +6,7 @@ use axum::{
     routing::{get, post},
 };
 use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 
 use crate::{
     middlewares::{admin::require_admin, auth_middleware},
@@ -13,13 +14,28 @@ use crate::{
     state::AppState,
 };
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub(super) struct StatsResponse {
     total_users: i64,
     total_zones: i64,
     total_sessions: i64,
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/users",
+    tag = "Admin",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    responses(
+        (status = 200, description = "All users", body = Vec<UserResponse>),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 403, description = "Administrator access required"),
+        (status = 500, description = "Database error"),
+    )
+)]
 pub(super) async fn list_users(
     State(state): State<AppState>,
 ) -> Result<Json<Vec<UserResponse>>, StatusCode> {
@@ -60,6 +76,21 @@ pub(super) async fn list_users(
     ))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/stats",
+    tag = "Admin",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    responses(
+        (status = 200, description = "Platform statistics", body = StatsResponse),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 403, description = "Administrator access required"),
+        (status = 500, description = "Database error"),
+    )
+)]
 pub(super) async fn get_stats(State(state): State<AppState>) -> Result<Json<StatsResponse>, StatusCode> {
     let total_users: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users")
         .fetch_one(&state.db)
@@ -84,7 +115,7 @@ pub(super) async fn get_stats(State(state): State<AppState>) -> Result<Json<Stat
     }))
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub(super) struct UserResponse {
     id: String,
     email: String,
@@ -95,7 +126,7 @@ pub(super) struct UserResponse {
     created_at: chrono::DateTime<chrono::Utc>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub(super) struct AdminGrantRequest {
     email: String,
     #[serde(default = "default_true")]
@@ -106,6 +137,24 @@ fn default_true() -> bool {
     true
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/users/admin",
+    tag = "Admin",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    request_body = AdminGrantRequest,
+    responses(
+        (status = 200, description = "Administrator status updated"),
+        (status = 400, description = "Invalid request"),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 403, description = "Administrator access required"),
+        (status = 404, description = "User not found"),
+        (status = 500, description = "Internal error"),
+    )
+)]
 pub(super) async fn grant_admin(
     State(state): State<AppState>,
     Extension(current_user): Extension<CurrentUser>,

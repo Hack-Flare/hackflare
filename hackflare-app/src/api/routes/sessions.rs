@@ -6,6 +6,7 @@ use axum::{
 };
 use reqwest::StatusCode;
 use serde::Deserialize;
+use utoipa::IntoParams;
 use uuid::Uuid;
 
 use crate::{
@@ -15,13 +16,30 @@ use crate::{
     state::AppState,
 };
 
-#[derive(Deserialize)]
-struct SessionQuery {
+#[derive(Deserialize, IntoParams)]
+pub(super) struct SessionQuery {
+    /// Maximum number of sessions to return.
     limit: Option<i64>,
+    /// Number of sessions to skip.
     offset: Option<i64>,
 }
 
-async fn sessions_handler(
+#[utoipa::path(
+    get,
+    path = "/api/v1/sessions",
+    tag = "Sessions",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    params(SessionQuery),
+    responses(
+        (status = 200, description = "Sessions owned by the current user", body = Vec<UserSession>),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 500, description = "Database error"),
+    )
+)]
+pub(super) async fn sessions_handler(
     Extension(current_user): Extension<CurrentUser>,
     State(sessions): State<UserSessionsService>,
     Query(query): Query<SessionQuery>,
@@ -40,7 +58,26 @@ async fn sessions_handler(
     Ok(Json(result))
 }
 
-async fn session_by_id_handler(
+#[utoipa::path(
+    get,
+    path = "/api/v1/sessions/{id}",
+    tag = "Sessions",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    params(
+        ("id" = Uuid, Path, description = "Session id"),
+    ),
+    responses(
+        (status = 200, description = "Session details", body = UserSession),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 403, description = "Session belongs to another user"),
+        (status = 404, description = "Session not found"),
+        (status = 500, description = "Database error"),
+    )
+)]
+pub(super) async fn session_by_id_handler(
     Extension(current_user): Extension<CurrentUser>,
     State(sessions): State<UserSessionsService>,
     Path(id): Path<Uuid>,

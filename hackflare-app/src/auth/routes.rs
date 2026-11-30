@@ -15,6 +15,7 @@ use reqwest::{StatusCode, Url};
 use serde::Deserialize;
 use serde_json::json;
 use sqlx::PgPool;
+use utoipa::{IntoParams, ToSchema};
 use tower_sessions::{
     Expiry, MemoryStore, Session, SessionManagerLayer,
     cookie::{self, Cookie, SameSite},
@@ -48,14 +49,14 @@ fn login_redirect(hca: &HcaConfig, csrf_token: &str) -> String {
     url.to_string()
 }
 
-#[derive(Debug, Deserialize)]
-struct LoginParams {
+#[derive(Debug, Deserialize, IntoParams)]
+pub(crate) struct LoginParams {
     #[serde(rename = "target")]
     target_url: Option<String>,
 }
 
-#[derive(Debug, Deserialize)]
-struct AuthCallbackParams {
+#[derive(Debug, Deserialize, IntoParams)]
+pub(crate) struct AuthCallbackParams {
     code: String,
     #[serde(rename = "state")]
     csrf_token: String,
@@ -201,7 +202,16 @@ fn effective_ttls(state: &AppState) -> (i64, i64) {
     (state.config.access_token_minutes, state.config.refresh_token_days)
 }
 
-async fn login_handler(
+#[utoipa::path(
+    get,
+    path = "/api/v1/auth/login",
+    tag = "Authentication",
+    params(LoginParams),
+    responses(
+        (status = 302, description = "Redirect to Hack Club authentication"),
+    )
+)]
+pub(crate) async fn login_handler(
     State(state): State<AppState>,
     session: Session,
     Query(LoginParams { target_url }): Query<LoginParams>,
@@ -230,7 +240,19 @@ async fn login_handler(
     Redirect::to(&redirect)
 }
 
-async fn callback_handler(
+#[utoipa::path(
+    get,
+    path = "/api/v1/auth/callback",
+    tag = "Authentication",
+    params(AuthCallbackParams),
+    responses(
+        (status = 302, description = "Login completed and redirected"),
+        (status = 400, description = "Invalid or missing OAuth state"),
+        (status = 403, description = "Signups are disabled for new accounts"),
+        (status = 500, description = "Authentication or database error"),
+    )
+)]
+pub(crate) async fn callback_handler(
     State(state): State<AppState>,
     State(config): State<Arc<Config>>,
     State(http_client): State<reqwest::Client>,
@@ -433,6 +455,14 @@ async fn callback_handler(
     Ok(response)
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/auth/logout",
+    tag = "Authentication",
+    responses(
+        (status = 204, description = "Session ended and auth cookies cleared"),
+    )
+)]
 pub(crate) async fn logout_handler(
     State(state): State<AppState>,
     State(sessions): State<UserSessionsService>,
@@ -468,7 +498,18 @@ pub(crate) async fn logout_handler(
     response
 }
 
-async fn refresh_handler(
+#[utoipa::path(
+    post,
+    path = "/api/v1/auth/refresh",
+    tag = "Authentication",
+    security(("refresh_cookie" = [])),
+    responses(
+        (status = 200, description = "Session refreshed"),
+        (status = 401, description = "Missing or invalid refresh token"),
+        (status = 500, description = "Database error"),
+    )
+)]
+pub(crate) async fn refresh_handler(
     jar: CookieJar,
     State(state): State<AppState>,
     State(config): State<Arc<Config>>,
@@ -531,7 +572,7 @@ async fn refresh_handler(
     Ok(response)
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub(crate) struct RegisterRequest {
     pub(crate) email: String,
     pub(crate) password: String,
@@ -539,12 +580,25 @@ pub(crate) struct RegisterRequest {
     pub(crate) last_name: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub(crate) struct LoginRequest {
     pub(crate) email: String,
     pub(crate) password: String,
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/auth/register",
+    tag = "Authentication",
+    request_body = RegisterRequest,
+    responses(
+        (status = 201, description = "Account created"),
+        (status = 400, description = "Invalid registration details"),
+        (status = 403, description = "Signups are disabled"),
+        (status = 409, description = "Account already exists"),
+        (status = 500, description = "Database error"),
+    )
+)]
 pub(crate) async fn register_handler(
     State(state): State<AppState>,
     ClientIp(ip_addr): ClientIp,
@@ -654,6 +708,18 @@ pub(crate) async fn register_handler(
     Ok(response)
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/auth/login",
+    tag = "Authentication",
+    request_body = LoginRequest,
+    responses(
+        (status = 200, description = "Login successful"),
+        (status = 400, description = "Invalid login request"),
+        (status = 401, description = "Invalid credentials"),
+        (status = 500, description = "Authentication error"),
+    )
+)]
 pub(crate) async fn email_login_handler(
     State(state): State<AppState>,
     ClientIp(ip_addr): ClientIp,
@@ -722,17 +788,28 @@ pub(crate) async fn email_login_handler(
     Ok(response)
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub(crate) struct ForgotPasswordRequest {
     pub(crate) email: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub(crate) struct ResetPasswordRequest {
     pub(crate) token: String,
     pub(crate) password: String,
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/auth/forgot-password",
+    tag = "Authentication",
+    request_body = ForgotPasswordRequest,
+    responses(
+        (status = 200, description = "Reset link sent when the email exists"),
+        (status = 400, description = "Email is required"),
+        (status = 500, description = "Database error"),
+    )
+)]
 pub(crate) async fn forgot_password_handler(
     State(state): State<AppState>,
     Json(req): Json<ForgotPasswordRequest>,
@@ -809,6 +886,17 @@ pub(crate) async fn forgot_password_handler(
     ))
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/auth/reset-password",
+    tag = "Authentication",
+    request_body = ResetPasswordRequest,
+    responses(
+        (status = 200, description = "Password reset"),
+        (status = 400, description = "Invalid or expired reset token or password"),
+        (status = 500, description = "Database error"),
+    )
+)]
 pub(crate) async fn reset_password_handler(
     State(state): State<AppState>,
     Json(req): Json<ResetPasswordRequest>,

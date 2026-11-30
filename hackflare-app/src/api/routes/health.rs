@@ -1,16 +1,28 @@
 use axum::{Json, extract::State};
 use serde::Serialize;
 use sqlx::PgPool;
+use utoipa::ToSchema;
 
 use crate::state::AppState;
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct HealthResponse {
+    /// `ok` when the database check passes, otherwise `degraded`.
     pub status: String,
+    /// `ok` or `error: <message>`.
     pub database: String,
+    /// Number of DNS zones currently loaded by the authority.
     pub dns_zones: usize,
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/health",
+    tag = "Health",
+    responses(
+        (status = 200, description = "Service health", body = HealthResponse),
+    )
+)]
 pub(crate) async fn health(State(state): State<AppState>) -> Json<HealthResponse> {
     let (database, dns_zones) = tokio::join!(
         check_db(&state.db),

@@ -10,35 +10,59 @@ use hackflare_dns::dns::authoritative::resolve_ns_authoritative;
 use hackflare_dns::ns::PersistedRecord;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
+use utoipa::ToSchema;
 
 use crate::{middlewares::auth_middleware, models::CurrentUser, state::AppState};
 
 // --- Response types ---
 
-#[derive(Serialize)]
-struct ZoneResponse {
+#[derive(Serialize, ToSchema)]
+pub(super) struct ZoneResponse {
     name: String,
     ns_verified: bool,
 }
-#[derive(Serialize)]
+
+#[derive(Serialize, ToSchema)]
 pub(crate) struct RecordResponse {
     pub(crate) id: String,
     pub(crate) name: String,
+    #[serde(rename = "type")]
     pub(crate) r#type: String,
     pub(crate) value: String,
     pub(crate) ttl: u32,
     pub(crate) status: String,
 }
 
-// --- Request types ---
-
-#[derive(Deserialize)]
-struct CreateZoneRequest {
+#[derive(Serialize, ToSchema)]
+pub(super) struct CreateZoneResponse {
     name: String,
 }
 
-#[derive(Deserialize)]
-struct CreateRecordRequest {
+#[derive(Serialize, ToSchema)]
+pub(super) struct RecordWriteResponse {
+    name: String,
+    #[serde(rename = "type")]
+    r#type: String,
+    value: String,
+    ttl: u32,
+    status: String,
+}
+
+#[derive(Serialize, ToSchema)]
+pub(super) struct VerifyZoneResponse {
+    verified: bool,
+    message: String,
+}
+
+// --- Request types ---
+
+#[derive(Deserialize, ToSchema)]
+pub(super) struct CreateZoneRequest {
+    name: String,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub(super) struct CreateRecordRequest {
     name: String,
     #[serde(rename = "type")]
     rtype: String,
@@ -46,8 +70,8 @@ struct CreateRecordRequest {
     ttl: u32,
 }
 
-#[derive(Deserialize)]
-struct UpdateRecordRequest {
+#[derive(Deserialize, ToSchema)]
+pub(super) struct UpdateRecordRequest {
     name: String,
     #[serde(rename = "type")]
     rtype: String,
@@ -131,7 +155,20 @@ async fn ensure_zone_verified(db: &PgPool, zone_name: &str) -> Result<(), Status
 
 // --- Zone handlers ---
 
-async fn list_zones(
+#[utoipa::path(
+    get,
+    path = "/api/v1/dns/zones",
+    tag = "DNS",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    responses(
+        (status = 200, description = "Zones owned by the current user", body = Vec<ZoneResponse>),
+        (status = 401, description = "Missing or invalid credentials"),
+    )
+)]
+pub(super) async fn list_zones(
     State(state): State<AppState>,
     Extension(current_user): Extension<CurrentUser>,
 ) -> Json<Vec<ZoneResponse>> {
@@ -148,7 +185,23 @@ async fn list_zones(
     )
 }
 
-async fn create_zone(
+#[utoipa::path(
+    post,
+    path = "/api/v1/dns/zones",
+    tag = "DNS",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    request_body = CreateZoneRequest,
+    responses(
+        (status = 201, description = "Zone created", body = CreateZoneResponse),
+        (status = 400, description = "Zone name is required or invalid"),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 409, description = "Zone already exists"),
+    )
+)]
+pub(super) async fn create_zone(
     State(state): State<AppState>,
     Extension(current_user): Extension<CurrentUser>,
     Json(req): Json<CreateZoneRequest>,
@@ -173,7 +226,24 @@ async fn create_zone(
     }
 }
 
-async fn delete_zone(
+#[utoipa::path(
+    delete,
+    path = "/api/v1/dns/zones/{zone_name}",
+    tag = "DNS",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    params(
+        ("zone_name" = String, Path, description = "Zone name"),
+    ),
+    responses(
+        (status = 204, description = "Zone deleted"),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 404, description = "Zone not found"),
+    )
+)]
+pub(super) async fn delete_zone(
     State(state): State<AppState>,
     Extension(current_user): Extension<CurrentUser>,
     axum::extract::Path(zone_name): axum::extract::Path<String>,
@@ -271,7 +341,24 @@ pub(crate) async fn check_zone_propagation(
     }
 }
 
-async fn verify_zone(
+#[utoipa::path(
+    post,
+    path = "/api/v1/dns/zones/{zone_name}/verify",
+    tag = "DNS",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    params(
+        ("zone_name" = String, Path, description = "Zone name"),
+    ),
+    responses(
+        (status = 200, description = "Nameserver verification result", body = VerifyZoneResponse),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 404, description = "Zone not found"),
+    )
+)]
+pub(super) async fn verify_zone(
     State(state): State<AppState>,
     Extension(current_user): Extension<CurrentUser>,
     Path(zone_name): Path<String>,
@@ -282,7 +369,25 @@ async fn verify_zone(
 
 // --- Record handlers ---
 
-async fn list_records(
+#[utoipa::path(
+    get,
+    path = "/api/v1/dns/zones/{zone_name}/records",
+    tag = "DNS",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    params(
+        ("zone_name" = String, Path, description = "Zone name"),
+    ),
+    responses(
+        (status = 200, description = "Records in the zone", body = Vec<RecordResponse>),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 404, description = "Zone not found"),
+        (status = 500, description = "Database error"),
+    )
+)]
+pub(super) async fn list_records(
     State(state): State<AppState>,
     Extension(current_user): Extension<CurrentUser>,
     axum::extract::Path(zone_name): axum::extract::Path<String>,
@@ -295,7 +400,27 @@ async fn list_records(
     Ok(Json(records))
 }
 
-async fn create_record(
+#[utoipa::path(
+    post,
+    path = "/api/v1/dns/zones/{zone_name}/records",
+    tag = "DNS",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    params(
+        ("zone_name" = String, Path, description = "Zone name"),
+    ),
+    request_body = CreateRecordRequest,
+    responses(
+        (status = 201, description = "Record created", body = RecordWriteResponse),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 403, description = "Zone is not verified"),
+        (status = 404, description = "Zone not found"),
+        (status = 500, description = "Failed to create record"),
+    )
+)]
+pub(super) async fn create_record(
     State(state): State<AppState>,
     Extension(current_user): Extension<CurrentUser>,
     axum::extract::Path(zone_name): axum::extract::Path<String>,
@@ -329,7 +454,28 @@ async fn create_record(
     }
 }
 
-async fn update_record(
+#[utoipa::path(
+    put,
+    path = "/api/v1/dns/zones/{zone_name}/records/{record_id}",
+    tag = "DNS",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    params(
+        ("zone_name" = String, Path, description = "Zone name"),
+        ("record_id" = uuid::Uuid, Path, description = "Record id"),
+    ),
+    request_body = UpdateRecordRequest,
+    responses(
+        (status = 200, description = "Record updated", body = RecordWriteResponse),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 403, description = "Zone is not verified"),
+        (status = 404, description = "Zone or record not found"),
+        (status = 500, description = "Failed to update record"),
+    )
+)]
+pub(super) async fn update_record(
     State(state): State<AppState>,
     Extension(current_user): Extension<CurrentUser>,
     axum::extract::Path((zone_name, record_id)): axum::extract::Path<(String, uuid::Uuid)>,
@@ -386,7 +532,26 @@ async fn update_record(
         .into_response()
 }
 
-async fn delete_record(
+#[utoipa::path(
+    delete,
+    path = "/api/v1/dns/zones/{zone_name}/records/{record_id}",
+    tag = "DNS",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    params(
+        ("zone_name" = String, Path, description = "Zone name"),
+        ("record_id" = uuid::Uuid, Path, description = "Record id"),
+    ),
+    responses(
+        (status = 204, description = "Record deleted"),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 403, description = "Zone is not verified"),
+        (status = 404, description = "Zone or record not found"),
+    )
+)]
+pub(super) async fn delete_record(
     State(state): State<AppState>,
     Extension(current_user): Extension<CurrentUser>,
     axum::extract::Path((zone_name, record_id)): axum::extract::Path<(String, uuid::Uuid)>,

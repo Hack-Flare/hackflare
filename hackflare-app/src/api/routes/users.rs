@@ -3,28 +3,46 @@ use axum::{
 };
 use chrono::{DateTime, Utc};
 use serde::Serialize;
+use utoipa::ToSchema;
 
 use crate::{api::middlewares::admin::is_admin_user, middlewares::auth_middleware, models::CurrentUser, state::AppState};
 
-#[derive(Serialize)]
-struct Me {
+#[derive(Serialize, ToSchema)]
+pub(super) struct UserProfileResponse {
+    /// Stable user id prefixed with `hf!`.
     id: String,
     first_name: String,
     last_name: String,
     email: String,
+    /// Hack Club YSWS eligibility flag.
     eligible: bool,
+    /// Whether the account has an email and password login.
     has_password: bool,
+    /// True when the user has the admin flag or is listed in `ADMIN_EMAILS`.
     is_admin: bool,
     created_at: DateTime<Utc>,
 }
 
-async fn me_handler(
+#[utoipa::path(
+    get,
+    path = "/api/v1/users/me",
+    tag = "Users",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    responses(
+        (status = 200, description = "Current user profile", body = UserProfileResponse),
+        (status = 401, description = "Missing or invalid credentials"),
+    )
+)]
+pub(super) async fn me_handler(
     State(state): State<AppState>,
     Extension(current_user): Extension<CurrentUser>,
 ) -> impl IntoResponse {
     let user = current_user.user;
     let is_admin = is_admin_user(&user, &state.config);
-    Json(Me {
+    Json(UserProfileResponse {
         id: user.id,
         first_name: user.first_name,
         last_name: user.last_name,

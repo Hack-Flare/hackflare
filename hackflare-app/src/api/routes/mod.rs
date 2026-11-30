@@ -3,6 +3,7 @@ use tower_http::trace::TraceLayer;
 
 use crate::{config::Config, state::AppState};
 
+mod docs;
 pub(crate) mod admin;
 pub(crate) mod dns;
 pub(crate) mod health;
@@ -12,6 +13,10 @@ pub(crate) mod sessions;
 pub(crate) mod settings;
 pub(crate) mod traffic;
 pub(crate) mod users;
+
+pub fn openapi_spec() -> utoipa::openapi::OpenApi {
+    docs::openapi_spec()
+}
 
 fn v1_routes(state: AppState, config: &Config) -> Router<AppState> {
     Router::new()
@@ -43,6 +48,7 @@ pub fn build_router(state: AppState) -> Router {
     let ip_source_extension = axum::Extension(state.config.client_ip_source);
     Router::new()
         .nest("/api/v1", v1_routes(state.clone(), &state.config))
+        .merge(docs::routes())
         .layer(TraceLayer::new_for_http())
         .layer(ip_source_extension)
         .with_state(state)

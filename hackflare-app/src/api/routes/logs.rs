@@ -7,10 +7,11 @@ use axum::{
 };
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
+use utoipa::{IntoParams, ToSchema};
 
 use crate::{middlewares::auth_middleware, models::CurrentUser, state::AppState};
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub(super) struct LogEntryResponse {
     id: i64,
     timestamp: String,
@@ -21,20 +22,20 @@ pub(super) struct LogEntryResponse {
     ms: i64,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub(super) struct LogsSummaryResponse {
     errors_today: i64,
     warnings_today: i64,
     info_today: i64,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub(super) struct LogsResponse {
     logs: Vec<LogEntryResponse>,
     summary: LogsSummaryResponse,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, IntoParams)]
 pub(super) struct LogsQueryParams {
     zone: Option<String>,
 }
@@ -62,6 +63,21 @@ fn derive_status(response_code: &str) -> i32 {
     }
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/logs/query-logs",
+    tag = "Logs",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    params(LogsQueryParams),
+    responses(
+        (status = 200, description = "Recent DNS query logs and daily summary", body = LogsResponse),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 500, description = "Database error"),
+    )
+)]
 pub(super) async fn list_query_logs(
     State(db): State<PgPool>,
     Extension(current_user): Extension<CurrentUser>,

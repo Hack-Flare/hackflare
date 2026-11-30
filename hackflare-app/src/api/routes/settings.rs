@@ -7,11 +7,12 @@ use axum::{
     routing::{delete, get, put},
 };
 use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::{middlewares::auth_middleware, models::CurrentUser, state::AppState};
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub(super) struct ApiKeyResponse {
     id: String,
     name: String,
@@ -21,13 +22,13 @@ pub(super) struct ApiKeyResponse {
     revoked: bool,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub(super) struct CreatedKeyResponse {
     key: ApiKeyResponse,
     raw_key: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub(super) struct CreateKeyRequest {
     name: String,
 }
@@ -45,6 +46,20 @@ impl From<crate::api::services::api_keys::ApiKey> for ApiKeyResponse {
     }
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/settings/api-keys",
+    tag = "Settings",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    responses(
+        (status = 200, description = "API keys for the current user", body = Vec<ApiKeyResponse>),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 500, description = "Database error"),
+    )
+)]
 pub(super) async fn list_keys(
     State(state): State<AppState>,
     Extension(current_user): Extension<CurrentUser>,
@@ -58,6 +73,22 @@ pub(super) async fn list_keys(
     Ok(Json(keys.into_iter().map(Into::into).collect()))
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/settings/api-keys",
+    tag = "Settings",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    request_body = CreateKeyRequest,
+    responses(
+        (status = 201, description = "API key created", body = CreatedKeyResponse),
+        (status = 400, description = "Name is required"),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 500, description = "Failed to create key"),
+    )
+)]
 pub(super) async fn create_key(
     State(state): State<AppState>,
     Extension(current_user): Extension<CurrentUser>,
@@ -92,6 +123,24 @@ pub(super) async fn create_key(
     }
 }
 
+#[utoipa::path(
+    delete,
+    path = "/api/v1/settings/api-keys/{id}",
+    tag = "Settings",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    params(
+        ("id" = Uuid, Path, description = "API key id"),
+    ),
+    responses(
+        (status = 204, description = "API key revoked"),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 404, description = "API key not found"),
+        (status = 500, description = "Database error"),
+    )
+)]
 pub(super) async fn revoke_key(
     State(state): State<AppState>,
     Extension(current_user): Extension<CurrentUser>,
@@ -104,13 +153,29 @@ pub(super) async fn revoke_key(
     }
 }
 
-#[derive(Deserialize)]
-struct SetPasswordRequest {
+#[derive(Deserialize, ToSchema)]
+pub(super) struct SetPasswordRequest {
     current_password: Option<String>,
     new_password: String,
 }
 
-async fn set_password(
+#[utoipa::path(
+    put,
+    path = "/api/v1/settings/password",
+    tag = "Settings",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    request_body = SetPasswordRequest,
+    responses(
+        (status = 200, description = "Password updated"),
+        (status = 400, description = "Password is too short or current password is incorrect"),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 500, description = "Internal error"),
+    )
+)]
+pub(super) async fn set_password(
     State(state): State<AppState>,
     Extension(current_user): Extension<CurrentUser>,
     Json(req): Json<SetPasswordRequest>,

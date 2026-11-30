@@ -5,6 +5,7 @@ use axum::{
     routing::{get, put},
 };
 use serde::Serialize;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::{
@@ -13,11 +14,25 @@ use crate::{
     state::AppState,
 };
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub(crate) struct UnreadCountResponse {
     count: i64,
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/notifications/",
+    tag = "Notifications",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    responses(
+        (status = 200, description = "Recent notifications", body = Vec<UserNotification>),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 500, description = "Database error"),
+    )
+)]
 pub(crate) async fn list(
     State(db): State<sqlx::PgPool>,
     Extension(current_user): Extension<CurrentUser>,
@@ -31,6 +46,20 @@ pub(crate) async fn list(
         })
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/notifications/unread-count",
+    tag = "Notifications",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    responses(
+        (status = 200, description = "Unread notification count", body = UnreadCountResponse),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 500, description = "Database error"),
+    )
+)]
 pub(crate) async fn get_unread_count(
     State(db): State<sqlx::PgPool>,
     Extension(current_user): Extension<CurrentUser>,
@@ -44,6 +73,23 @@ pub(crate) async fn get_unread_count(
         })
 }
 
+#[utoipa::path(
+    put,
+    path = "/api/v1/notifications/{id}/read",
+    tag = "Notifications",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    params(
+        ("id" = Uuid, Path, description = "Notification id"),
+    ),
+    responses(
+        (status = 200, description = "Notification marked as read"),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 500, description = "Database error"),
+    )
+)]
 pub(crate) async fn mark_one_read(
     State(db): State<sqlx::PgPool>,
     Extension(current_user): Extension<CurrentUser>,
@@ -58,6 +104,20 @@ pub(crate) async fn mark_one_read(
         })
 }
 
+#[utoipa::path(
+    put,
+    path = "/api/v1/notifications/read-all",
+    tag = "Notifications",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    responses(
+        (status = 200, description = "All notifications marked as read"),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 500, description = "Database error"),
+    )
+)]
 pub(crate) async fn mark_all_read(
     State(db): State<sqlx::PgPool>,
     Extension(current_user): Extension<CurrentUser>,

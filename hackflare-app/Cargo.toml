@@ -42,6 +42,8 @@ tower-http = { version = "0.7.0", features = ["cors", "fs", "trace"] }
 tower-sessions = "0.15.0"
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter", "fmt", "json"] }
+utoipa = { version = "6.0.0", features = ["axum_extras", "chrono", "uuid", "yaml"] }
+utoipa-scalar = { version = "0.4.0", features = ["axum"] }
 uuid = { version = "1.26.0", features = ["serde", "v4"] }
 postgresql_embedded = { version = "0.22", optional = true, features = ["tokio"] }
 

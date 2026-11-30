@@ -6,10 +6,11 @@ use axum::{
 };
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
+use utoipa::{IntoParams, ToSchema};
 
 use crate::{models::CurrentUser, state::AppState};
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub(super) struct TrafficSummaryResponse {
     total_requests: i64,
     avg_processing_ms: f64,
@@ -17,7 +18,7 @@ pub(super) struct TrafficSummaryResponse {
     error_rate: f64,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub(super) struct TimeseriesPoint {
     date: String,
     requests: i64,
@@ -25,7 +26,7 @@ pub(super) struct TimeseriesPoint {
     nxdomain: i64,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub(super) struct ZoneTraffic {
     zone: String,
     requests: i64,
@@ -33,18 +34,18 @@ pub(super) struct ZoneTraffic {
     avg_ms: f64,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub(super) struct TopQuery {
     query: String,
     count: i64,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, IntoParams)]
 pub(super) struct TimeseriesParams {
     days: Option<i32>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, IntoParams)]
 pub(super) struct TopQueriesParams {
     limit: Option<i32>,
 }
@@ -281,6 +282,20 @@ async fn get_top_queries(
 
 // --- User-scoped endpoints ---
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/traffic/summary",
+    tag = "Traffic",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    responses(
+        (status = 200, description = "Traffic summary for the current user", body = TrafficSummaryResponse),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 500, description = "Database error"),
+    )
+)]
 pub(super) async fn user_summary(
     State(db): State<PgPool>,
     Extension(current_user): Extension<CurrentUser>,
@@ -290,6 +305,21 @@ pub(super) async fn user_summary(
         .map(Json)
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/traffic/timeseries",
+    tag = "Traffic",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    params(TimeseriesParams),
+    responses(
+        (status = 200, description = "Daily traffic series", body = Vec<TimeseriesPoint>),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 500, description = "Database error"),
+    )
+)]
 pub(super) async fn user_timeseries(
     State(db): State<PgPool>,
     Extension(current_user): Extension<CurrentUser>,
@@ -301,6 +331,20 @@ pub(super) async fn user_timeseries(
         .map(Json)
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/traffic/by-zone",
+    tag = "Traffic",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    responses(
+        (status = 200, description = "Traffic grouped by zone", body = Vec<ZoneTraffic>),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 500, description = "Database error"),
+    )
+)]
 pub(super) async fn user_by_zone(
     State(db): State<PgPool>,
     Extension(current_user): Extension<CurrentUser>,
@@ -308,6 +352,21 @@ pub(super) async fn user_by_zone(
     get_by_zone(&db, &current_user.user.id).await.map(Json)
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/traffic/top-queries",
+    tag = "Traffic",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    params(TopQueriesParams),
+    responses(
+        (status = 200, description = "Most frequent DNS queries", body = Vec<TopQuery>),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 500, description = "Database error"),
+    )
+)]
 pub(super) async fn user_top_queries(
     State(db): State<PgPool>,
     Extension(current_user): Extension<CurrentUser>,
@@ -321,12 +380,43 @@ pub(super) async fn user_top_queries(
 
 // --- Admin (platform-wide) endpoints ---
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/traffic/summary",
+    tag = "Admin",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    responses(
+        (status = 200, description = "Platform-wide traffic summary", body = TrafficSummaryResponse),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 403, description = "Administrator access required"),
+        (status = 500, description = "Database error"),
+    )
+)]
 pub(super) async fn admin_summary(
     State(db): State<PgPool>,
 ) -> Result<Json<TrafficSummaryResponse>, StatusCode> {
     get_traffic_summary(&db, None).await.map(Json)
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/traffic/timeseries",
+    tag = "Admin",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    params(TimeseriesParams),
+    responses(
+        (status = 200, description = "Platform-wide daily traffic series", body = Vec<TimeseriesPoint>),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 403, description = "Administrator access required"),
+        (status = 500, description = "Database error"),
+    )
+)]
 pub(super) async fn admin_timeseries(
     State(db): State<PgPool>,
     Query(params): Query<TimeseriesParams>,
@@ -335,6 +425,22 @@ pub(super) async fn admin_timeseries(
     get_timeseries(&db, None, days).await.map(Json)
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/traffic/top-queries",
+    tag = "Admin",
+    security(
+        ("bearer_auth" = []),
+        ("cookie_auth" = []),
+    ),
+    params(TopQueriesParams),
+    responses(
+        (status = 200, description = "Most frequent platform-wide DNS queries", body = Vec<TopQuery>),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 403, description = "Administrator access required"),
+        (status = 500, description = "Database error"),
+    )
+)]
 pub(super) async fn admin_top_queries(
     State(db): State<PgPool>,
     Query(params): Query<TopQueriesParams>,

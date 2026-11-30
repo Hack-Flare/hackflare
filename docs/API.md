@@ -1,5 +1,8 @@
 # Hackflare API
 
+Interactive API reference: `/api/v1/docs/`.
+The generated OpenAPI document is also available as `/api/v1/openapi.json` and `/api/v1/openapi.yaml`.
+
 Relevant source:
 
 - Entrypoint: [hackflare-app/src/main.rs](../hackflare-app/src/main.rs)

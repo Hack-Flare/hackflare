@@ -3,6 +3,7 @@ use std::net::IpAddr;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::prelude::*;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 #[derive(Debug, Clone, FromRow, Serialize, Deserialize)]
@@ -25,7 +26,7 @@ pub struct User {
     pub is_admin: bool,
 }
 
-#[derive(Debug, Clone, FromRow, Serialize, Deserialize)]
+#[derive(Debug, Clone, FromRow, Serialize, Deserialize, ToSchema)]
 pub struct UserNotification {
     pub id: Uuid,
     pub user_id: String,
@@ -38,10 +39,11 @@ pub struct UserNotification {
     pub created_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Clone, FromRow, Serialize, Deserialize)]
+#[derive(Debug, Clone, FromRow, Serialize, Deserialize, ToSchema)]
 pub struct UserSession {
     pub id: Uuid,
     pub user_id: String,
+    #[schema(value_type = String)]
     pub ip_address: IpAddr,
 
     pub expires_at: DateTime<Utc>,
