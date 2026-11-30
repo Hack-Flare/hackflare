@@ -21,7 +21,7 @@ use crate::{
     },
     auth::password_reset::PasswordResetService,
     config::Config,
-    flipper::{DISABLE_HOME_PAGE, DISABLE_SIGNUPS, FeatureFlags},
+    flipper::{DISABLE_HCA, DISABLE_HOME_PAGE, DISABLE_SIGNUPS, FeatureFlags},
 };
 
 #[derive(Clone, FromRef)]
@@ -152,6 +152,14 @@ impl AppState {
                 DISABLE_SIGNUPS,
                 "auth",
                 "Close new account creation while keeping existing accounts able to sign in.",
+            )
+            .await?;
+        flags
+            .register_boolean_with_default(
+                DISABLE_HCA,
+                "auth",
+                "Disable Hack Club Authentication.",
+                true,
             )
             .await?;
 

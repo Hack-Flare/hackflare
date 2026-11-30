@@ -82,15 +82,22 @@ pub struct LoginTemplate {
     pub error: Option<String>,
     pub email: String,
     pub hackclub_target_url: String,
+    pub hca_enabled: bool,
     pub signups_enabled: bool,
 }
 
 impl LoginTemplate {
-    pub fn new(email: String, hackclub_target_url: String, signups_enabled: bool) -> Self {
+    pub fn new(
+        email: String,
+        hackclub_target_url: String,
+        hca_enabled: bool,
+        signups_enabled: bool,
+    ) -> Self {
         Self {
             error: None,
             email,
             hackclub_target_url,
+            hca_enabled,
             signups_enabled,
         }
     }

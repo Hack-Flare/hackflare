@@ -27,7 +27,7 @@ use crate::{
     api::services::{user_sessions::UserSessionsService, users::UsersService},
     client_ip::ClientIp,
     config::{Config, HcaConfig},
-    flipper::DISABLE_SIGNUPS,
+    flipper::{DISABLE_HCA, DISABLE_SIGNUPS},
     state::AppState,
 };
 
@@ -209,13 +209,23 @@ fn effective_ttls(state: &AppState) -> (i64, i64) {
     params(LoginParams),
     responses(
         (status = 302, description = "Redirect to Hack Club authentication"),
+        (status = 503, description = "Hack Club authentication is disabled"),
     )
 )]
 pub(crate) async fn login_handler(
     State(state): State<AppState>,
     session: Session,
     Query(LoginParams { target_url }): Query<LoginParams>,
-) -> Redirect {
+) -> Result<Redirect, (StatusCode, &'static str)> {
+    if state
+        .flags
+        .is_enabled(DISABLE_HCA)
+        .await
+        .unwrap_or(false)
+    {
+        return Err((StatusCode::SERVICE_UNAVAILABLE, "hca_disabled"));
+    }
+
     let csrf_token = random_string(32);
 
     session
@@ -237,7 +247,7 @@ pub(crate) async fn login_handler(
     let hca = &state.config.hca;
     let redirect = login_redirect(hca, &csrf_token);
 
-    Redirect::to(&redirect)
+    Ok(Redirect::to(&redirect))
 }
 
 #[utoipa::path(
@@ -249,6 +259,7 @@ pub(crate) async fn login_handler(
         (status = 302, description = "Login completed and redirected"),
         (status = 400, description = "Invalid or missing OAuth state"),
         (status = 403, description = "Signups are disabled for new accounts"),
+        (status = 503, description = "Hack Club authentication is disabled"),
         (status = 500, description = "Authentication or database error"),
     )
 )]
@@ -261,6 +272,15 @@ pub(crate) async fn callback_handler(
     Query(query): Query<AuthCallbackParams>,
     ClientIp(ip_addr): ClientIp,
 ) -> Result<Response, (StatusCode, &'static str)> {
+    if state
+        .flags
+        .is_enabled(DISABLE_HCA)
+        .await
+        .unwrap_or(false)
+    {
+        return Err((StatusCode::SERVICE_UNAVAILABLE, "hca_disabled"));
+    }
+
     info!("callback_handler called with code={:?}", query.code);
 
     let session_csrf_token: String = session

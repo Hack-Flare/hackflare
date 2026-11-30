@@ -1,6 +1,6 @@
 //! Database-backed feature flags grouped by tag.
 //!
-//! Flags are disabled by default.
+//! Boolean flags are disabled by default unless registered with an enabled default.
 //! A feature becomes toggleable in the admin dashboard after it is registered.
 //! Boolean flags stay disabled until enabled, while text flags keep their last saved value and registered default.
 
@@ -18,6 +18,9 @@ pub const DISABLE_HOME_PAGE: &str = "disable_home_page";
 
 /// Closes new account creation while keeping existing accounts able to sign in.
 pub const DISABLE_SIGNUPS: &str = "disable_signups";
+
+/// Disables Hack Club Authentication.
+pub const DISABLE_HCA: &str = "disable_hca";
 
 /// Boolean flags are toggled on or off.
 pub const KIND_BOOLEAN: &str = "boolean";
@@ -127,7 +130,19 @@ impl FeatureFlags {
 
     /// Add a boolean flag to the catalogue or refresh its metadata without changing its current state.
     pub async fn register(&self, key: &str, tag: &str, description: &str) -> Result<FeatureFlag> {
-        self.register_with(key, tag, description, KIND_BOOLEAN, "")
+        self.register_boolean_with_default(key, tag, description, false)
+            .await
+    }
+
+    /// Add a boolean flag with a registered default or refresh its metadata without changing its current state.
+    pub async fn register_boolean_with_default(
+        &self,
+        key: &str,
+        tag: &str,
+        description: &str,
+        default_enabled: bool,
+    ) -> Result<FeatureFlag> {
+        self.register_with(key, tag, description, KIND_BOOLEAN, "", default_enabled)
             .await
     }
 
@@ -139,7 +154,7 @@ impl FeatureFlags {
         description: &str,
         default_value: &str,
     ) -> Result<FeatureFlag> {
-        self.register_with(key, tag, description, KIND_TEXT, default_value)
+        self.register_with(key, tag, description, KIND_TEXT, default_value, false)
             .await
     }
 
@@ -150,6 +165,7 @@ impl FeatureFlags {
         description: &str,
         kind: &str,
         default_value: &str,
+        default_enabled: bool,
     ) -> Result<FeatureFlag> {
         let key = key.trim();
         let tag = tag.trim();
@@ -163,8 +179,8 @@ impl FeatureFlags {
         let _update = self.cache_update.lock().await;
         let flag = query_as::<_, FeatureFlag>(
             r#"
-            INSERT INTO feature_flags (key, tag, description, kind, value, default_value)
-            VALUES ($1, $2, $3, $4, $5, $5)
+            INSERT INTO feature_flags (key, tag, description, kind, value, default_value, enabled)
+            VALUES ($1, $2, $3, $4, $5, $5, $6)
             ON CONFLICT (key) DO UPDATE
             SET tag = EXCLUDED.tag,
                 description = EXCLUDED.description,
@@ -182,6 +198,7 @@ impl FeatureFlags {
         .bind(description)
         .bind(kind)
         .bind(default_value)
+        .bind(default_enabled)
         .fetch_one(&self.db)
         .await?;
         self.cache

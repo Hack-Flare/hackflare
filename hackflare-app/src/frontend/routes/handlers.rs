@@ -15,7 +15,7 @@ use axum_extra::extract::{CookieJar, cookie::{Cookie, SameSite}};
 use crate::{
     auth::{middleware, routes as auth_routes},
     client_ip::ClientIp,
-    flipper::{DISABLE_HOME_PAGE, DISABLE_SIGNUPS},
+    flipper::{DISABLE_HCA, DISABLE_HOME_PAGE, DISABLE_SIGNUPS},
     frontend::pages::{
         ErrorTemplate, ForgotPasswordTemplate, HomeTemplate, LoginTemplate, PublicHeader,
         RegisterTemplate, ResetPasswordTemplate,
@@ -245,6 +245,7 @@ pub async fn login_get(State(state): State<AppState>, headers: HeaderMap) -> Res
     LoginTemplate::new(
         String::new(),
         hackclub_target_url(&headers, "/dash"),
+        !state.flags.is_enabled(DISABLE_HCA).await.unwrap_or(false),
         signups_enabled(&state).await,
     )
     .into_response()
@@ -259,6 +260,7 @@ pub async fn login_post(
     let template = LoginTemplate::new(
         form.email.clone(),
         hackclub_target_url(&headers, "/dash"),
+        !state.flags.is_enabled(DISABLE_HCA).await.unwrap_or(false),
         signups_enabled(&state).await,
     );
     match auth_routes::email_login_handler(
