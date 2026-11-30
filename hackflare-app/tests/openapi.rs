@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used)]
 
-use hackflare_app::api::routes::openapi_spec;
+use hackflare_app::api::routes::{openapi_spec, scalar_html};
 
 #[test]
 fn generated_openapi_documents_api_route_families() {
@@ -41,4 +41,12 @@ fn generated_openapi_has_json_and_yaml_serializations() {
     assert!(json.contains("\"openapi\""));
     assert!(yaml.contains("openapi:"));
     assert!(yaml.contains("/api/v1/dns/zones"));
+}
+
+#[test]
+fn scalar_agent_is_disabled_in_the_docs_html() {
+    let html = scalar_html();
+
+    assert!(html.contains(r#"data-configuration='{"agent":{"disabled":true}}'"#));
+    assert!(html.contains("https://cdn.jsdelivr.net/npm/@scalar/api-reference"));
 }

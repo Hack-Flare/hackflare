@@ -10,6 +10,21 @@ use utoipa::{
 };
 use utoipa_scalar::{Scalar, Servable};
 
+const SCALAR_HTML: &str = r#"<!doctype html>
+<html>
+<head>
+    <title>$title</title>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+</head>
+<body>
+<script id="api-reference" type="application/json" data-configuration='{"agent":{"disabled":true}}'>
+$spec
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
+</body>
+</html>"#;
+
 #[derive(OpenApi)]
 #[openapi(
     info(
@@ -81,6 +96,16 @@ pub(crate) fn openapi_spec() -> utoipa::openapi::OpenApi {
     ApiDoc::openapi()
 }
 
+pub(crate) fn scalar_html() -> String {
+    scalar().to_html()
+}
+
+fn scalar() -> Scalar<utoipa::openapi::OpenApi> {
+    Scalar::with_url("/api/v1/docs/", openapi_spec())
+        .custom_html(SCALAR_HTML)
+        .title("Hackflare API Reference")
+}
+
 struct SecurityAddon;
 
 impl Modify for SecurityAddon {
@@ -136,7 +161,5 @@ pub(super) fn routes() -> Router<crate::state::AppState> {
     Router::new()
         .route("/api/v1/openapi.json", get(openapi_json))
         .route("/api/v1/openapi.yaml", get(openapi_yaml))
-        .merge(Router::from(
-            Scalar::with_url("/api/v1/docs/", openapi_spec()).title("Hackflare API Reference"),
-        ))
+        .merge(Router::from(scalar()))
 }

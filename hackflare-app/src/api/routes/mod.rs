@@ -18,6 +18,10 @@ pub fn openapi_spec() -> utoipa::openapi::OpenApi {
     docs::openapi_spec()
 }
 
+pub fn scalar_html() -> String {
+    docs::scalar_html()
+}
+
 fn v1_routes(state: AppState, config: &Config) -> Router<AppState> {
     Router::new()
         .route("/health", get(health::health))
