@@ -1,7 +1,9 @@
 use axum::{
+    extract::{Request, State},
+    middleware::{self, Next},
     Json, Router,
     http::{StatusCode, header},
-    response::IntoResponse,
+    response::{IntoResponse, Response},
     routing::get,
 };
 use utoipa::{
@@ -9,6 +11,8 @@ use utoipa::{
     openapi::security::{ApiKey, ApiKeyValue, HttpAuthScheme, HttpBuilder, SecurityScheme},
 };
 use utoipa_scalar::{Scalar, Servable};
+
+use crate::{flipper::DISABLE_DOCS, state::AppState};
 
 const SCALAR_HTML: &str = r#"<!doctype html>
 <html>
@@ -157,9 +161,18 @@ async fn openapi_yaml() -> impl IntoResponse {
     }
 }
 
-pub(super) fn routes() -> Router<crate::state::AppState> {
+pub(super) fn routes(state: AppState) -> Router<AppState> {
     Router::new()
         .route("/api/v1/openapi.json", get(openapi_json))
         .route("/api/v1/openapi.yaml", get(openapi_yaml))
         .merge(Router::from(scalar()))
+        .layer(middleware::from_fn_with_state(state, docs_enabled))
+}
+
+async fn docs_enabled(State(state): State<AppState>, request: Request, next: Next) -> Response {
+    if state.flags.is_enabled(DISABLE_DOCS).await.unwrap_or(false) {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+
+    next.run(request).await
 }

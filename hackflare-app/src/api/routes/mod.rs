@@ -52,7 +52,7 @@ pub fn build_router(state: AppState) -> Router {
     let ip_source_extension = axum::Extension(state.config.client_ip_source);
     Router::new()
         .nest("/api/v1", v1_routes(state.clone(), &state.config))
-        .merge(docs::routes())
+        .merge(docs::routes(state.clone()))
         .layer(TraceLayer::new_for_http())
         .layer(ip_source_extension)
         .with_state(state)

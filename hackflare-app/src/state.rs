@@ -21,7 +21,7 @@ use crate::{
     },
     auth::password_reset::PasswordResetService,
     config::Config,
-    flipper::{DISABLE_HCA, DISABLE_HOME_PAGE, DISABLE_SIGNUPS, FeatureFlags},
+    flipper::{DISABLE_DOCS, DISABLE_HCA, DISABLE_HOME_PAGE, DISABLE_SIGNUPS, FeatureFlags},
 };
 
 #[derive(Clone, FromRef)]
@@ -160,6 +160,14 @@ impl AppState {
                 "auth",
                 "Disable Hack Club Authentication.",
                 true,
+            )
+            .await?;
+        flags
+            .register_boolean_with_default(
+                DISABLE_DOCS,
+                "api",
+                "Disable the Scalar API reference and OpenAPI specification endpoints.",
+                false,
             )
             .await?;
 

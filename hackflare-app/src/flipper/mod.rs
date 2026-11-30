@@ -22,6 +22,9 @@ pub const DISABLE_SIGNUPS: &str = "disable_signups";
 /// Disables Hack Club Authentication.
 pub const DISABLE_HCA: &str = "disable_hca";
 
+/// Disables API documentation.
+pub const DISABLE_DOCS: &str = "disable_docs";
+
 /// Boolean flags are toggled on or off.
 pub const KIND_BOOLEAN: &str = "boolean";
 
