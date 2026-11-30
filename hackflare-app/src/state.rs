@@ -21,12 +21,16 @@ use crate::{
     },
     auth::password_reset::PasswordResetService,
     config::Config,
-    flipper::{DISABLE_DOCS, DISABLE_HCA, DISABLE_HOME_PAGE, DISABLE_SIGNUPS, FeatureFlags},
+    flipper::{
+        DISABLE_DEV_LOGIN, DISABLE_DOCS, DISABLE_HCA, DISABLE_HOME_PAGE, DISABLE_SIGNUPS,
+        FeatureFlags,
+    },
 };
 
 #[derive(Clone, FromRef)]
 pub struct AppState {
     pub config: Arc<Config>,
+    pub(crate) dev_mode: bool,
     pub(crate) http_client: reqwest::Client,
     pub db: PgPool,
 
@@ -119,6 +123,10 @@ async fn migrate_or_verify(db: &PgPool, config: &Config) -> Result<()> {
 
 impl AppState {
     pub async fn new(config: Config) -> Result<Self> {
+        Self::new_with_dev_mode(config, false).await
+    }
+
+    pub async fn new_with_dev_mode(config: Config, dev_mode: bool) -> Result<Self> {
         info!(%config.environment, "setting up app state");
 
         let http_client = reqwest::Client::builder()
@@ -170,6 +178,18 @@ impl AppState {
                 false,
             )
             .await?;
+        if dev_mode {
+            flags
+                .register_boolean_with_default(
+                    DISABLE_DEV_LOGIN,
+                    "auth",
+                    "Disable the development-only login option.",
+                    false,
+                )
+                .await?;
+        } else {
+            flags.unregister(DISABLE_DEV_LOGIN).await?;
+        }
 
         let dns_config = DnsConfig::from_env();
         let persistence: Arc<dyn ZonePersistence> = Arc::new(PostgresPersistence::new(db.clone()));
@@ -185,6 +205,7 @@ impl AppState {
 
         Ok(Self {
             config: Arc::new(config),
+            dev_mode,
             http_client,
             db,
             dns_config,

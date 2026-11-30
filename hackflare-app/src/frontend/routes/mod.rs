@@ -6,7 +6,7 @@ use axum::{
     middleware::{self, Next},
     response::Response,
     Router,
-    routing::get,
+    routing::{get, post},
 };
 use axum_extra::extract::CookieJar;
 use tower_http::services::ServeDir;
@@ -51,7 +51,7 @@ async fn apply_theme(request: Request<Body>, next: Next) -> Response {
 }
 
 pub fn build_router(state: AppState) -> Router {
-    Router::new()
+    let router = Router::new()
         .route("/", get(handlers::home))
         .route("/auth", get(handlers::auth_redirect))
         .route(
@@ -97,7 +97,14 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route("/dash/domains/{domain}/{sub}", get(dash::domain_sub))
         .nest_service("/static", ServeDir::new(state.config.static_dir.clone()))
-        .fallback(handlers::not_found)
+        .fallback(handlers::not_found);
+    let router = if state.dev_mode {
+        router.route("/dev-login", post(handlers::dev_login_post))
+    } else {
+        router
+    };
+
+    router
         .layer(middleware::from_fn(apply_theme))
         .layer(middleware::from_fn_with_state(
             state.clone(),

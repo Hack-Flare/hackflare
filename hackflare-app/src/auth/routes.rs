@@ -27,7 +27,7 @@ use crate::{
     api::services::{user_sessions::UserSessionsService, users::UsersService},
     client_ip::ClientIp,
     config::{Config, HcaConfig},
-    flipper::{DISABLE_HCA, DISABLE_SIGNUPS},
+    flipper::{DISABLE_DEV_LOGIN, DISABLE_HCA, DISABLE_SIGNUPS},
     state::AppState,
 };
 
@@ -723,6 +723,105 @@ pub(crate) async fn register_handler(
     );
 
     let mut response = (StatusCode::CREATED, ()).into_response();
+    set_cookie_header(&mut response, &access_cookie);
+    set_cookie_header(&mut response, &refresh_cookie);
+    Ok(response)
+}
+
+pub(crate) async fn dev_login_handler(
+    State(state): State<AppState>,
+    ClientIp(ip_addr): ClientIp,
+) -> Result<Response, (StatusCode, &'static str)> {
+    if !state.dev_mode
+        || state
+            .flags
+            .is_enabled(DISABLE_DEV_LOGIN)
+            .await
+            .unwrap_or(false)
+    {
+        return Err((StatusCode::NOT_FOUND, "dev_login_disabled"));
+    }
+
+    let now = Utc::now();
+    let mut tx = state.db.begin().await.map_err(|error| {
+        error!(%error, "failed to start dev login transaction");
+        (StatusCode::INTERNAL_SERVER_ERROR, "db_error")
+    })?;
+    let new_user_id = format!("hf!{}", Uuid::new_v4());
+    let user_id = sqlx::query_scalar::<_, String>(
+        r#"
+        INSERT INTO users (
+            id, email, first_name, last_name, verification_status, ysws_eligible,
+            email_verified, is_admin, hca_access_token, hca_refresh_token, hca_token_expires_at
+        )
+        VALUES ($1, 'dev-login@localhost', 'Dev', 'User', 'dev', false, true, true, '', '', NOW())
+        ON CONFLICT (email) DO NOTHING
+        RETURNING id
+        "#,
+    )
+    .bind(new_user_id)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|error| {
+        error!(%error, "failed to create dev login user");
+        (StatusCode::INTERNAL_SERVER_ERROR, "db_error")
+    })?;
+    let user_id = match user_id {
+        Some(user_id) => user_id,
+        None => {
+            let existing = sqlx::query_as::<_, (String, String)>(
+                "SELECT id, verification_status FROM users WHERE email = 'dev-login@localhost'",
+            )
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(|error| {
+                error!(%error, "failed to find dev login user");
+                (StatusCode::INTERNAL_SERVER_ERROR, "db_error")
+            })?;
+            if existing.1 != "dev" {
+                return Err((StatusCode::CONFLICT, "dev_login_email_in_use"));
+            }
+            existing.0
+        }
+    };
+    sqlx::query("UPDATE users SET is_admin = true WHERE id = $1")
+        .bind(&user_id)
+        .execute(&mut *tx)
+        .await
+        .map_err(|error| {
+            error!(%error, "failed to grant admin access to dev login user");
+            (StatusCode::INTERNAL_SERVER_ERROR, "db_error")
+        })?;
+
+    let (access_minutes, refresh_days) = effective_ttls(&state);
+    let refresh_exp = now + chrono::Duration::days(refresh_days);
+    let jit = UserSessionsService::create_with(&mut *tx, &user_id, ip_addr, refresh_exp)
+        .await
+        .map_err(|error| {
+            error!(%error, "failed to create dev login session");
+            (StatusCode::INTERNAL_SERVER_ERROR, "db_error")
+        })?;
+    tx.commit().await.map_err(|error| {
+        error!(%error, "failed to commit dev login transaction");
+        (StatusCode::INTERNAL_SERVER_ERROR, "db_error")
+    })?;
+
+    let (access_token, refresh_token) = make_tokens(
+        &state.config.jwt_encoding_key,
+        access_minutes,
+        refresh_days,
+        jit,
+        &user_id,
+        now,
+    )?;
+    let (access_cookie, refresh_cookie) = make_auth_cookies(
+        access_minutes,
+        refresh_days,
+        access_token,
+        refresh_token,
+        state.config.hca.is_secure(),
+    );
+    let mut response = StatusCode::OK.into_response();
     set_cookie_header(&mut response, &access_cookie);
     set_cookie_header(&mut response, &refresh_cookie);
     Ok(response)

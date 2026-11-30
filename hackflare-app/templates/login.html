@@ -72,6 +72,11 @@
           New here? <a class="auth-link" href="/register">Create an account</a>
         </p>
         {% endif %}
+        {% if dev_login_enabled %}
+        <form method="post" action="/dev-login">
+          <button class="btn btn-block" type="submit">Continue as Dev User</button>
+        </form>
+        {% endif %}
       </div>
     </div>
   </div>

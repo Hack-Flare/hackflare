@@ -70,7 +70,7 @@ pub async fn run(dev_mode: bool) -> Result<()> {
     let listener = tokio::net::TcpListener::bind(config.bind_addr)
         .await
         .context("failed to bind application listener")?;
-    let state = state::AppState::new(config)
+    let state = state::AppState::new_with_dev_mode(config, dev_mode)
         .await
         .context("failed to initialize application state")?;
 

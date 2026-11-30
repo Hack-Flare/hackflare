@@ -25,6 +25,9 @@ pub const DISABLE_HCA: &str = "disable_hca";
 /// Disables API documentation.
 pub const DISABLE_DOCS: &str = "disable_docs";
 
+/// Disables the development-only login option.
+pub const DISABLE_DEV_LOGIN: &str = "disable_dev_login";
+
 /// Boolean flags are toggled on or off.
 pub const KIND_BOOLEAN: &str = "boolean";
 
@@ -159,6 +162,17 @@ impl FeatureFlags {
     ) -> Result<FeatureFlag> {
         self.register_with(key, tag, description, KIND_TEXT, default_value, false)
             .await
+    }
+
+    /// Remove a flag from the database and the in-memory catalogue.
+    pub async fn unregister(&self, key: &str) -> Result<()> {
+        let _update = self.cache_update.lock().await;
+        sqlx::query("DELETE FROM feature_flags WHERE key = $1")
+            .bind(key)
+            .execute(&self.db)
+            .await?;
+        self.cache.write().await.remove(key);
+        Ok(())
     }
 
     async fn register_with(

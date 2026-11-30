@@ -86,6 +86,11 @@ endblock %} {% block content %}
           Already have an account?
           <a class="auth-link" href="/login">Sign in</a>
         </p>
+        {% if dev_login_enabled %}
+        <form method="post" action="/dev-login">
+          <button class="btn btn-block" type="submit">Continue as Dev User</button>
+        </form>
+        {% endif %}
       </div>
     </div>
   </div>

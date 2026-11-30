@@ -15,7 +15,7 @@ use axum_extra::extract::{CookieJar, cookie::{Cookie, SameSite}};
 use crate::{
     auth::{middleware, routes as auth_routes},
     client_ip::ClientIp,
-    flipper::{DISABLE_HCA, DISABLE_HOME_PAGE, DISABLE_SIGNUPS},
+    flipper::{DISABLE_DEV_LOGIN, DISABLE_HCA, DISABLE_HOME_PAGE, DISABLE_SIGNUPS},
     frontend::pages::{
         ErrorTemplate, ForgotPasswordTemplate, HomeTemplate, LoginTemplate, PublicHeader,
         RegisterTemplate, ResetPasswordTemplate,
@@ -246,6 +246,7 @@ pub async fn login_get(State(state): State<AppState>, headers: HeaderMap) -> Res
         String::new(),
         hackclub_target_url(&headers, "/dash"),
         !state.flags.is_enabled(DISABLE_HCA).await.unwrap_or(false),
+        dev_login_enabled(&state).await,
         signups_enabled(&state).await,
     )
     .into_response()
@@ -261,6 +262,7 @@ pub async fn login_post(
         form.email.clone(),
         hackclub_target_url(&headers, "/dash"),
         !state.flags.is_enabled(DISABLE_HCA).await.unwrap_or(false),
+        dev_login_enabled(&state).await,
         signups_enabled(&state).await,
     );
     match auth_routes::email_login_handler(
@@ -301,6 +303,7 @@ pub async fn register_get(State(state): State<AppState>) -> Response {
         first_name: String::new(),
         last_name: String::new(),
         email: String::new(),
+        dev_login_enabled: dev_login_enabled(&state).await,
     }
     .into_response()
 }
@@ -313,6 +316,7 @@ pub async fn register_post(
     if !signups_enabled(&state).await {
         return Redirect::to("/login").into_response();
     }
+    let dev_login_enabled = dev_login_enabled(&state).await;
     match auth_routes::register_handler(
         State(state),
         ClientIp(address.ip()),
@@ -336,6 +340,7 @@ pub async fn register_post(
                 first_name: form.first_name,
                 last_name: form.last_name,
                 email: form.email,
+                dev_login_enabled,
             }
             .into_response()
         }
@@ -344,9 +349,29 @@ pub async fn register_post(
             first_name: form.first_name,
             last_name: form.last_name,
             email: form.email,
+            dev_login_enabled,
         }
         .into_response(),
     }
+}
+
+pub async fn dev_login_post(
+    State(state): State<AppState>,
+    ConnectInfo(address): ConnectInfo<SocketAddr>,
+) -> Response {
+    match auth_routes::dev_login_handler(State(state), ClientIp(address.ip())).await {
+        Ok(auth_response) if auth_response.status().is_success() => {
+            let mut response = Redirect::to("/dash").into_response();
+            attach_cookies(&mut response, &auth_response);
+            response
+        }
+        Err((status, _)) => status.into_response(),
+        Ok(response) => response,
+    }
+}
+
+async fn dev_login_enabled(state: &AppState) -> bool {
+    state.dev_mode && !state.flags.is_enabled(DISABLE_DEV_LOGIN).await.unwrap_or(false)
 }
 
 // --- Forgot password ---

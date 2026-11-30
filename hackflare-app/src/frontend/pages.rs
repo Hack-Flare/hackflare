@@ -83,6 +83,7 @@ pub struct LoginTemplate {
     pub email: String,
     pub hackclub_target_url: String,
     pub hca_enabled: bool,
+    pub dev_login_enabled: bool,
     pub signups_enabled: bool,
 }
 
@@ -91,6 +92,7 @@ impl LoginTemplate {
         email: String,
         hackclub_target_url: String,
         hca_enabled: bool,
+        dev_login_enabled: bool,
         signups_enabled: bool,
     ) -> Self {
         Self {
@@ -98,6 +100,7 @@ impl LoginTemplate {
             email,
             hackclub_target_url,
             hca_enabled,
+            dev_login_enabled,
             signups_enabled,
         }
     }
@@ -116,6 +119,7 @@ pub struct RegisterTemplate {
     pub first_name: String,
     pub last_name: String,
     pub email: String,
+    pub dev_login_enabled: bool,
 }
 
 #[derive(Template)]
