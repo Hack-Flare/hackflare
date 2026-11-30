@@ -1787,10 +1787,11 @@ select.input option {
   gap: 12px;
   min-height: 38px;
   padding: 0 10px;
-  color: var(--hf-ink);
+  color: var(--sidebar-foreground);
   font-size: 15px;
   font-weight: 650;
 }
+.dark .zone-sidebar-brand { color: var(--hf-paper); }
 .zone-sidebar-brand img { object-fit: contain; content: url("/static/brand/logos/mark-small.svg"); }
 .dark .zone-sidebar-brand img { content: url("/static/brand/logos/mark-small-reversed.svg"); }
 .zone-content { min-width: 0; }
@@ -1914,6 +1915,10 @@ select.input option {
 .sidebar-account summary { cursor: pointer; }
 .sidebar-account .account-menu-panel { top: auto; bottom: calc(100% + 8px); right: 0; }
 .zone-sidebar .account-menu-panel { background: var(--card); border-color: var(--line); box-shadow: 0 16px 40px oklch(0 0 0 / 0.16); }
+.zone-sidebar .account-menu-name { color: var(--card-foreground); }
+.zone-sidebar .account-menu-email { color: var(--muted-foreground); }
+.dark .zone-sidebar .account-menu-name { color: var(--hf-paper); }
+.dark .zone-sidebar .account-menu-email { color: var(--on-ink-muted); }
 .zone-sidebar .account-menu-panel > a { color: var(--foreground); }
 .zone-sidebar .account-menu-panel > a:hover { background: var(--accent); }
 .zone-topbar-spacer {
