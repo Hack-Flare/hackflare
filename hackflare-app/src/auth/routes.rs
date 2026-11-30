@@ -26,6 +26,7 @@ use crate::{
     api::services::{user_sessions::UserSessionsService, users::UsersService},
     client_ip::ClientIp,
     config::{Config, HcaConfig},
+    flipper::DISABLE_SIGNUPS,
     state::AppState,
 };
 
@@ -322,6 +323,25 @@ async fn callback_handler(
 
     debug!(user_info.first_name, user_info.last_name, ?hca_response.scopes, "login successful");
 
+    let signups_disabled = state
+        .flags
+        .is_enabled(DISABLE_SIGNUPS)
+        .await
+        .unwrap_or(false);
+    if signups_disabled {
+        let existing = state
+            .users
+            .exists_by_email(&user_info.primary_email)
+            .await
+            .map_err(|error| {
+                error!(%error, "failed to check existing user");
+                (StatusCode::INTERNAL_SERVER_ERROR, "db_error")
+            })?;
+        if !existing {
+            return Err((StatusCode::FORBIDDEN, "signups_disabled"));
+        }
+    }
+
     // NB: we capture the time *before* sending the request - this slightly underestimates
     // the token lifetime, but that's the safer tradeoff: treating a valid token as expired
     // is harmless, while treating an expired token as valid is a security issue.
@@ -530,6 +550,14 @@ pub(crate) async fn register_handler(
     ClientIp(ip_addr): ClientIp,
     Json(req): Json<RegisterRequest>,
 ) -> Result<Response, (StatusCode, &'static str)> {
+    if state
+        .flags
+        .is_enabled(DISABLE_SIGNUPS)
+        .await
+        .unwrap_or(false)
+    {
+        return Err((StatusCode::FORBIDDEN, "signups_disabled"));
+    }
     if req.email.is_empty() || !req.email.contains('@') {
         return Err((StatusCode::BAD_REQUEST, "invalid_email"));
     }

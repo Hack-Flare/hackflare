@@ -15,7 +15,7 @@ use axum_extra::extract::{CookieJar, cookie::{Cookie, SameSite}};
 use crate::{
     auth::{middleware, routes as auth_routes},
     client_ip::ClientIp,
-    flipper::DISABLE_HOME_PAGE,
+    flipper::{DISABLE_HOME_PAGE, DISABLE_SIGNUPS},
     frontend::pages::{
         ErrorTemplate, ForgotPasswordTemplate, HomeTemplate, LoginTemplate, PublicHeader,
         RegisterTemplate, ResetPasswordTemplate,
@@ -118,6 +118,15 @@ pub fn render_error(status: u16, message: &str, details: &str) -> Response {
             (StatusCode::INTERNAL_SERVER_ERROR, "template error").into_response()
         }
     }
+}
+
+/// Whether new account creation is open.
+async fn signups_enabled(state: &AppState) -> bool {
+    !state
+        .flags
+        .is_enabled(DISABLE_SIGNUPS)
+        .await
+        .unwrap_or(false)
 }
 
 // --- Home page ---
@@ -233,7 +242,12 @@ pub async fn login_get(State(state): State<AppState>, headers: HeaderMap) -> Res
     if middleware::user_from_headers(&state, &headers).await.is_some() {
         return Redirect::to("/dash").into_response();
     }
-    LoginTemplate::new(String::new(), hackclub_target_url(&headers, "/dash")).into_response()
+    LoginTemplate::new(
+        String::new(),
+        hackclub_target_url(&headers, "/dash"),
+        signups_enabled(&state).await,
+    )
+    .into_response()
 }
 
 pub async fn login_post(
@@ -242,7 +256,11 @@ pub async fn login_post(
     ConnectInfo(address): ConnectInfo<SocketAddr>,
     Form(form): Form<LoginForm>,
 ) -> Response {
-    let template = LoginTemplate::new(form.email.clone(), hackclub_target_url(&headers, "/dash"));
+    let template = LoginTemplate::new(
+        form.email.clone(),
+        hackclub_target_url(&headers, "/dash"),
+        signups_enabled(&state).await,
+    );
     match auth_routes::email_login_handler(
         State(state),
         ClientIp(address.ip()),
@@ -272,13 +290,17 @@ pub struct RegisterForm {
     password: String,
 }
 
-pub async fn register_get() -> RegisterTemplate {
+pub async fn register_get(State(state): State<AppState>) -> Response {
+    if !signups_enabled(&state).await {
+        return Redirect::to("/login").into_response();
+    }
     RegisterTemplate {
         error: None,
         first_name: String::new(),
         last_name: String::new(),
         email: String::new(),
     }
+    .into_response()
 }
 
 pub async fn register_post(
@@ -286,6 +308,9 @@ pub async fn register_post(
     ConnectInfo(address): ConnectInfo<SocketAddr>,
     Form(form): Form<RegisterForm>,
 ) -> Response {
+    if !signups_enabled(&state).await {
+        return Redirect::to("/login").into_response();
+    }
     match auth_routes::register_handler(
         State(state),
         ClientIp(address.ip()),

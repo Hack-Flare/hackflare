@@ -66,9 +66,11 @@
         <p class="auth-note text-muted">
           <a class="auth-link" href="/forgot-password">Forgot password?</a>
         </p>
+        {% if signups_enabled %}
         <p class="auth-note text-muted">
           New here? <a class="auth-link" href="/register">Create an account</a>
         </p>
+        {% endif %}
       </div>
     </div>
   </div>

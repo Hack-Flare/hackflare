@@ -21,7 +21,7 @@ use crate::{
     },
     auth::password_reset::PasswordResetService,
     config::Config,
-    flipper::{DISABLE_HOME_PAGE, FeatureFlags},
+    flipper::{DISABLE_HOME_PAGE, DISABLE_SIGNUPS, FeatureFlags},
 };
 
 #[derive(Clone, FromRef)]
@@ -145,6 +145,13 @@ impl AppState {
                 DISABLE_HOME_PAGE,
                 "frontend",
                 "Redirect / to the dashboard instead of rendering the public home page.",
+            )
+            .await?;
+        flags
+            .register(
+                DISABLE_SIGNUPS,
+                "auth",
+                "Close new account creation while keeping existing accounts able to sign in.",
             )
             .await?;
 

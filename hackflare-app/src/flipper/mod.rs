@@ -16,6 +16,9 @@ use uuid::Uuid;
 /// Replaces the public home page with a redirect to the dashboard.
 pub const DISABLE_HOME_PAGE: &str = "disable_home_page";
 
+/// Closes new account creation while keeping existing accounts able to sign in.
+pub const DISABLE_SIGNUPS: &str = "disable_signups";
+
 /// Boolean flags are toggled on or off.
 pub const KIND_BOOLEAN: &str = "boolean";
 

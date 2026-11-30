@@ -90,7 +90,7 @@ The middleware records `last_used_at` and attaches a virtual session that expire
 - Body: `{ "email": "...", "password": "...", "first_name": "...", "last_name": "..." }`.
 - Password must be at least 8 characters.
 - Response: `201 Created` with the `jwt` and `refresh_jwt` cookies.
-- Errors: `400 invalid_email`, `400 password_too_short`, `400 name_required`, `409 email_already_registered`.
+- Errors: `400 invalid_email`, `400 password_too_short`, `400 name_required`, `403 signups_disabled`, `409 email_already_registered`.
 
 `GET /api/v1/auth/callback` - finishes the OAuth exchange.
 
@@ -98,7 +98,7 @@ The middleware records `last_used_at` and attaches a virtual session that expire
   `state` must match the CSRF token from `GET /api/v1/auth/login`.
 - Exchanges the code for an HCA access token, fetches the profile, upserts the user, creates a session, and sets the `jwt` and `refresh_jwt` cookies.
 - Response: `302 Found` to the stored target, or `/` when no target was set.
-- Errors: `400 missing_auth_state`, `400 csrf_token_mismatch`, `400 exchange_failed`, `400 hca_rejected_exchange`, `401 hca_identity_denied`, `500 identity_request_failed`, `500 invalid_user_data`, `500 token_parse_failed`, `500 jwt_encode_error`.
+- Errors: `400 missing_auth_state`, `400 csrf_token_mismatch`, `400 exchange_failed`, `400 hca_rejected_exchange`, `401 hca_identity_denied`, `403 signups_disabled`, `500 identity_request_failed`, `500 invalid_user_data`, `500 token_parse_failed`, `500 jwt_encode_error`.
 
 `POST /api/v1/auth/refresh` - rotates the session cookies.
 

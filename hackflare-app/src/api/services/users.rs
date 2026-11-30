@@ -1,6 +1,6 @@
 use anyhow::Result;
 use chrono::{DateTime, Utc};
-use sqlx::{PgPool, Transaction, query, query_as};
+use sqlx::{PgPool, Transaction, query, query_as, query_scalar};
 use uuid::Uuid;
 
 use crate::api::models::{HcaUser, db::User};
@@ -77,6 +77,15 @@ impl UsersService {
         };
 
         Ok(user_id)
+    }
+
+    pub(crate) async fn exists_by_email(&self, email: &str) -> Result<bool> {
+        let exists = query_scalar::<_, bool>("SELECT EXISTS(SELECT 1 FROM users WHERE email = $1)")
+            .bind(email)
+            .fetch_one(&self.db)
+            .await?;
+
+        Ok(exists)
     }
 
     pub(crate) async fn get_by_id(&self, id: &str) -> Result<Option<User>> {

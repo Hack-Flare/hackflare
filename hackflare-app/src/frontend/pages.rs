@@ -45,6 +45,7 @@ use crate::frontend::models::{
 fn friendly_error(error: &str) -> String {
     match error {
         "invalid_email_or_password" => "Invalid email or password.",
+        "signups_disabled" => "Signups are currently closed.",
         "email_already_registered" => "An account with this email already exists.",
         "password_too_short" => "Password must be at least 8 characters.",
         "invalid_email" => "Please enter a valid email address.",
@@ -81,14 +82,16 @@ pub struct LoginTemplate {
     pub error: Option<String>,
     pub email: String,
     pub hackclub_target_url: String,
+    pub signups_enabled: bool,
 }
 
 impl LoginTemplate {
-    pub fn new(email: String, hackclub_target_url: String) -> Self {
+    pub fn new(email: String, hackclub_target_url: String, signups_enabled: bool) -> Self {
         Self {
             error: None,
             email,
             hackclub_target_url,
+            signups_enabled,
         }
     }
 
