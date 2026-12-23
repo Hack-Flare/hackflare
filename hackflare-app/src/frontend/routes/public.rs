@@ -11,7 +11,8 @@ use crate::{
     flipper::{DISABLE_DOCS, DISABLE_HOME_PAGE},
     frontend::{
         pages::{
-            PrivacyTemplate, SecurityTemplate, SitemapTemplate, TeamTemplate, TermsTemplate,
+            PrivacyTemplate, RobotsTemplate, SecurityTemplate, SitemapTemplate, TeamTemplate,
+            TermsTemplate,
         },
         routes::handlers::{origin_for, public_header},
     },
@@ -48,15 +49,24 @@ pub async fn security(State(state): State<AppState>, headers: HeaderMap) -> Secu
 
 /// `GET /robots.txt`.
 pub async fn robots(headers: HeaderMap) -> Response {
-    let body = format!(
-        "User-agent: *\nDisallow: /dash\nSitemap: {}/sitemap.xml\n",
-        origin_for(&headers)
-    );
-    (
-        [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
-        body,
-    )
-        .into_response()
+    let template = RobotsTemplate {
+        origin: origin_for(&headers),
+    };
+    match template.render() {
+        Ok(body) => ([(header::CONTENT_TYPE, "text/plain; charset=utf-8")], body).into_response(),
+        Err(error) => {
+            tracing::error!(%error, "failed to render robots.txt");
+            (
+                axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+                [(
+                    axum::http::header::CONTENT_TYPE,
+                    "text/plain; charset=utf-8",
+                )],
+                "INTERNAL SERVER ERROR",
+            )
+                .into_response()
+        }
+    }
 }
 
 /// `GET /sitemap.xml`.

@@ -172,6 +172,12 @@ pub struct TeamTemplate {
 }
 
 #[derive(Template)]
+#[template(path = "robots.txt")]
+pub struct RobotsTemplate {
+    pub origin: String,
+}
+
+#[derive(Template)]
 #[template(path = "sitemap.xml")]
 pub struct SitemapTemplate {
     pub origin: String,
