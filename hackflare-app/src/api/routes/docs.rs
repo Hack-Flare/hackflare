@@ -20,6 +20,7 @@ const SCALAR_HTML: &str = r#"<!doctype html>
     <title>$title</title>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <meta name="description" content="Interactive reference for the Hackflare HTTP API."/>
 </head>
 <body>
 <script id="api-reference" type="application/json" data-configuration='{"agent":{"disabled":true}}'>

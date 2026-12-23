@@ -1,5 +1,17 @@
 {% extends "legal/base.html" %}
 {% block legal_title %}Privacy Policy{% endblock %}
+{% block description %}How Hackflare handles your data, including what we collect, how we use it, cookies, and retention.{% endblock %}
+{% block social %}
+<link rel="canonical" href="{{ header.origin }}/privacy" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Hackflare" />
+<meta property="og:title" content="Privacy Policy - Hackflare" />
+<meta property="og:description" content="How Hackflare handles your data, including what we collect, how we use it, cookies, and retention." />
+<meta property="og:url" content="{{ header.origin }}/privacy" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Privacy Policy - Hackflare" />
+<meta name="twitter:description" content="How Hackflare handles your data, including what we collect, how we use it, cookies, and retention." />
+{% endblock %}
 {% block legal_content %}
 <h1>Privacy Policy</h1>
 <p class="legal-updated">Last updated: December 23, 2026</p>
@@ -97,7 +109,6 @@
 
 <h2>Contact</h2>
 <p>
-  Questions about privacy can be sent to
-  <a href="mailto:contact@hackflare.net">contact@hackflare.net</a>.
+  Questions about privacy can be sent to <a href="mailto:contact@hackflare.net">contact@hackflare.net</a>.
 </p>
 {% endblock %}

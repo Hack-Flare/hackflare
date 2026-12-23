@@ -40,10 +40,12 @@ pub(crate) fn origin_for(headers: &HeaderMap) -> String {
         .map(str::trim)
         .filter(|proto| *proto == "https")
         .unwrap_or("http");
+    // Only accept a valid authority so a crafted Host header cannot escape into canonical, sitemap, or structured-data URLs.
     let host = headers
         .get(header::HOST)
         .and_then(|value| value.to_str().ok())
-        .unwrap_or("localhost:3000");
+        .and_then(|value| value.parse::<axum::http::uri::Authority>().ok())
+        .map_or_else(|| "localhost:3000".to_string(), |authority| authority.to_string());
     format!("{scheme}://{host}")
 }
 
@@ -132,6 +134,7 @@ async fn signups_enabled(state: &AppState) -> bool {
 // --- Home page ---
 
 pub async fn public_header(state: &AppState, headers: &HeaderMap) -> PublicHeader {
+    let origin = origin_for(headers);
     let Some(user) = middleware::user_from_headers(state, headers).await else {
         return PublicHeader {
             is_signed_in: false,
@@ -139,6 +142,7 @@ pub async fn public_header(state: &AppState, headers: &HeaderMap) -> PublicHeade
             email: String::new(),
             initials: String::new(),
             is_admin: false,
+            origin,
         };
     };
     let display_name = format!("{} {}", user.first_name, user.last_name)
@@ -173,6 +177,7 @@ pub async fn public_header(state: &AppState, headers: &HeaderMap) -> PublicHeade
         email: user.email.clone(),
         initials,
         is_admin: crate::api::middlewares::admin::is_admin_user(&user, &state.config),
+        origin,
     }
 }
 

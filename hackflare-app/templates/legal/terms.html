@@ -1,13 +1,24 @@
 {% extends "legal/base.html" %}
 {% block legal_title %}Terms of Service{% endblock %}
+{% block description %}The terms that govern your use of the Hackflare website, API, and DNS service.{% endblock %}
+{% block social %}
+<link rel="canonical" href="{{ header.origin }}/terms" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Hackflare" />
+<meta property="og:title" content="Terms of Service - Hackflare" />
+<meta property="og:description" content="The terms that govern your use of the Hackflare website, API, and DNS service." />
+<meta property="og:url" content="{{ header.origin }}/terms" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Terms of Service - Hackflare" />
+<meta name="twitter:description" content="The terms that govern your use of the Hackflare website, API, and DNS service." />
+{% endblock %}
 {% block legal_content %}
 <h1>Terms of Service</h1>
 <p class="legal-updated">Last updated: December 23, 2026</p>
 
 <p>
   These terms govern your use of the Hackflare website, API, and DNS service.
-  By creating an account or using Hackflare, you agree to these terms and to our
-  <a href="/privacy">Privacy Policy</a>.
+  By creating an account or using Hackflare, you agree to these terms and to our <a href="/privacy">Privacy Policy</a>.
 </p>
 
 <h2>Your account</h2>
@@ -73,8 +84,7 @@
   You can stop using Hackflare at any time.
   We may suspend or terminate your access if you violate these terms, create a security risk, or if we discontinue the service.
   If your access ends, contact us if you want your data deleted.
-  We may keep some records for security or legal reasons, as described in the
-  <a href="/privacy">Privacy Policy</a>.
+  We may keep some records for security or legal reasons, as described in the <a href="/privacy">Privacy Policy</a>.
 </p>
 
 <h2>Changes</h2>
@@ -86,7 +96,6 @@
 
 <h2>Contact</h2>
 <p>
-  Questions about these terms can be sent to
-  <a href="mailto:contact@hackflare.net">contact@hackflare.net</a>.
+  Questions about these terms can be sent to <a href="mailto:contact@hackflare.net">contact@hackflare.net</a>.
 </p>
 {% endblock %}

@@ -1,4 +1,17 @@
-{% extends "base.html" %} {% block title %}Our Team - Hackflare{% endblock %}
+{% extends "base.html" %}
+{% block title %}Our Team - Hackflare{% endblock %}
+{% block description %}Meet the developers building Hackflare, a free and open-source DNS platform.{% endblock %}
+{% block social %}
+<link rel="canonical" href="{{ header.origin }}/ourteam" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Hackflare" />
+<meta property="og:title" content="Our Team - Hackflare" />
+<meta property="og:description" content="Meet the developers building Hackflare, a free and open-source DNS platform." />
+<meta property="og:url" content="{{ header.origin }}/ourteam" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Our Team - Hackflare" />
+<meta name="twitter:description" content="Meet the developers building Hackflare, a free and open-source DNS platform." />
+{% endblock %}
 {% block content %}
 <div class="flex flex-col min-h-screen">
   {% include "header.html" %}

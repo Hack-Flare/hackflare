@@ -1,4 +1,41 @@
-{% extends "base.html" %} {% block title %}Hackflare{% endblock %} {% block content %}
+{% extends "base.html" %}
+{% block title %}Hackflare - Free, open-source DNS{% endblock %}
+{% block description %}Free, open-source DNS for your domains. Manage DNS records, automate with the API, and serve fast authoritative DNS with Hackflare.{% endblock %}
+{% block social %}
+<link rel="canonical" href="{{ header.origin }}/" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Hackflare" />
+<meta property="og:title" content="Hackflare - Free, open-source DNS" />
+<meta property="og:description" content="Free, open-source DNS for your domains. Manage DNS records, automate with the API, and serve fast authoritative DNS with Hackflare." />
+<meta property="og:url" content="{{ header.origin }}/" />
+<meta property="og:image" content="{{ header.origin }}/static/brand/logos/png/app-icon-512.png" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Hackflare - Free, open-source DNS" />
+<meta name="twitter:description" content="Free, open-source DNS for your domains. Manage DNS records, automate with the API, and serve fast authoritative DNS with Hackflare." />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "{{ header.origin }}/#organization",
+      "name": "Hackflare",
+      "url": "{{ header.origin }}/",
+      "logo": "{{ header.origin }}/static/brand/logos/png/app-icon-512.png",
+      "sameAs": ["https://github.com/Hack-Flare/hackflare"]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{ header.origin }}/#website",
+      "url": "{{ header.origin }}/",
+      "name": "Hackflare",
+      "publisher": { "@id": "{{ header.origin }}/#organization" }
+    }
+  ]
+}
+</script>
+{% endblock %}
+{% block content %}
 <div class="flex flex-col min-h-screen">
   {% include "header.html" %}
 
@@ -163,9 +200,9 @@
             aria-hidden="true"
           ></span>
           <div>
-            <h3>Countless ways to sign in</h3>
+            <h3>Simple sign-in</h3>
             <p>
-              Use your email, Github, your Hack Club account and many more!
+              Use your email and password or continue with your Hack Club account.
             </p>
           </div>
         </article>

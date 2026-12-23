@@ -1,5 +1,17 @@
 {% extends "legal/base.html" %}
 {% block legal_title %}Security{% endblock %}
+{% block description %}How to report a security issue to Hackflare and what to expect from our security practices.{% endblock %}
+{% block social %}
+<link rel="canonical" href="{{ header.origin }}/security" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Hackflare" />
+<meta property="og:title" content="Security - Hackflare" />
+<meta property="og:description" content="How to report a security issue to Hackflare and what to expect from our security practices." />
+<meta property="og:url" content="{{ header.origin }}/security" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Security - Hackflare" />
+<meta name="twitter:description" content="How to report a security issue to Hackflare and what to expect from our security practices." />
+{% endblock %}
 {% block legal_content %}
 <h1>Security</h1>
 <p class="legal-updated">Last updated: December 23, 2026</p>
@@ -12,8 +24,7 @@
 <h2>Reporting a vulnerability</h2>
 <p>
   Send reports to <a href="mailto:contact@hackflare.net">contact@hackflare.net</a> with the subject "Security report".
-  If the issue is in the open-source code, you can also open a private security advisory on the
-  <a href="https://github.com/Hack-Flare/hackflare" target="_blank" rel="noreferrer">GitHub repository</a>.
+  If the issue is in the open-source code, you can also open a private security advisory on the <a href="https://github.com/Hack-Flare/hackflare" target="_blank" rel="noreferrer">GitHub repository</a>.
 </p>
 
 <h2>What to include</h2>

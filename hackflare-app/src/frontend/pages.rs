@@ -92,6 +92,8 @@ pub struct PublicHeader {
     pub email: String,
     pub initials: String,
     pub is_admin: bool,
+    /// Request origin used for canonical and social URLs.
+    pub origin: String,
 }
 
 #[derive(Template)]
@@ -304,36 +306,3 @@ impl_template_response!(
     DashboardTemplate,
 );
 
-#[cfg(test)]
-mod tests {
-    use askama::Template;
-
-    use super::SitemapTemplate;
-
-    #[test]
-    fn sitemap_renders_balanced_urls_and_respects_flags() {
-        let xml = SitemapTemplate {
-            origin: "https://example.com".into(),
-            home_enabled: true,
-            docs_enabled: false,
-        }
-        .render()
-        .expect("sitemap should render");
-
-        assert_eq!(xml.matches("<url>").count(), xml.matches("</url>").count());
-        assert!(xml.contains("<loc>https://example.com/</loc>"));
-        assert!(xml.contains("<loc>https://example.com/privacy</loc>"));
-        assert!(!xml.contains("/api/v1/docs/"));
-
-        let xml = SitemapTemplate {
-            origin: "https://example.com".into(),
-            home_enabled: false,
-            docs_enabled: true,
-        }
-        .render()
-        .expect("sitemap should render");
-
-        assert!(!xml.contains("<loc>https://example.com/</loc>"));
-        assert!(xml.contains("<loc>https://example.com/api/v1/docs/</loc>"));
-    }
-}

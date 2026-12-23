@@ -4,6 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{% block title %}Hackflare{% endblock %}</title>
+    <meta
+      name="description"
+      content="{% block description %}Hackflare is a free, open-source DNS platform for managing domains, DNS records, and edge services.{% endblock %}"
+    />
+    <meta name="robots" content="{% block robots %}index, follow{% endblock %}" />
+    {% block social %}{% endblock %}
     <link rel="icon" href="/static/brand/logos/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/static/brand/logos/png/favicon-32.png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/static/brand/logos/png/app-icon-180.png" />
