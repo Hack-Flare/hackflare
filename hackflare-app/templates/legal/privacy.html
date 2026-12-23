@@ -11,56 +11,77 @@
 
 <h2>Information we collect</h2>
 <ul>
-  <li><strong>Account information</strong> such as your name, email address, and profile details.</li>
-  <li><strong>Authentication data</strong> such as a hashed password, session records, and Hack Club Auth tokens when you sign in with Hack Club.</li>
-  <li><strong>Service data</strong> such as the domains, DNS zones, DNS records, and API keys you create.</li>
-  <li><strong>DNS query logs</strong> for the zones served by Hackflare, including query names, record types, timestamps, and resolver metadata.</li>
-  <li><strong>Technical data</strong> such as IP addresses, browser details, and request timestamps when you use the website or API.</li>
+  <li><strong>Account information</strong> such as your name, email address, account ID, verification status, and whether your account is an administrator.</li>
+  <li><strong>Authentication data</strong> such as a hashed password, password reset tokens, session records, and Hack Club Auth access and refresh tokens when you sign in with Hack Club.</li>
+  <li><strong>Service data</strong> such as the domains, DNS zones, DNS records, API key names, API key prefixes, and hashed API key secrets you create.</li>
+  <li><strong>DNS query logs</strong> for the zones served by Hackflare, including the query name, record type, querying IP address, protocol, response code, response size, answer count, processing time, and timestamp.</li>
+  <li><strong>Session data</strong> such as the IP address, creation time, expiry time, and revocation time of each sign-in session.</li>
+  <li><strong>Operational logs</strong> that may include account identifiers, request details, and error information.</li>
 </ul>
 
 <h2>How we use information</h2>
 <ul>
   <li>To provide, operate, and secure the DNS service.</li>
   <li>To authenticate you and keep your account and sessions working.</li>
+  <li>To show you DNS traffic analytics and query logs for your zones.</li>
   <li>To investigate abuse, fraud, and security issues.</li>
   <li>To understand usage and improve the product.</li>
-  <li>To respond to your requests and send service messages.</li>
+  <li>To respond to your requests and send service messages such as password reset emails.</li>
 </ul>
 <p>
   We do not sell your personal information.
 </p>
 
 <h2>Cookies</h2>
+<p>We use the following cookies:</p>
+<ul>
+  <li><code>jwt</code> and <code>refresh_jwt</code> to keep you signed in.</li>
+  <li><code>id</code> for the short-lived server session that protects sign-in and stores OAuth state.</li>
+  <li><code>theme</code> to remember your light or dark preference.</li>
+</ul>
 <p>
-  We use essential cookies to keep you signed in, including access and refresh token cookies, and a cookie that remembers your light or dark theme preference.
-  You can clear cookies in your browser, but signing in again will be required.
+  These cookies support the service itself, not advertising.
+  We do not use third-party analytics cookies.
+  The sign-in cookies are HTTP-only and SameSite=Lax, and they are marked Secure when the deployment is configured for HTTPS.
 </p>
 
-<h2>Sharing</h2>
+<h2>Third-party services</h2>
 <p>
-  We share information only with service providers that help us run Hackflare, such as hosting, email, and authentication providers, or when required by law.
-  These providers only receive what they need to perform their work.
+  When you choose to continue with Hack Club, you are redirected to Hack Club Auth, and Hack Club's own privacy policy applies to that interaction.
+  We receive your name, email address, verification status, and Hack Club account details, and we store the access and refresh tokens it issues.
+</p>
+<p>
+  When email is configured, password reset messages are sent through an email provider.
+  Our hosting and infrastructure providers process data on our behalf.
+  The API reference page loads the Scalar viewer from jsDelivr, which may receive your IP address.
 </p>
 
 <h2>Retention</h2>
 <p>
-  We keep account and DNS data while your account is active.
-  Query logs and technical data are kept for a limited period and then deleted or aggregated.
-  Some records may be kept longer when needed for security, legal, or abuse-prevention reasons.
+  Account, zone, record, API key, session, notification, password reset, and DNS query log records are kept in our database until an administrator deletes them.
+  We do not currently run automatic deletion or aggregation jobs for this data.
+  Expired sessions and reset tokens stop being valid, but their rows may remain.
+  If you want your data deleted, contact us and we will handle the request.
 </p>
 
 <h2>Security</h2>
 <p>
-  Passwords are hashed with Argon2, sessions use signed tokens, and production traffic is served over HTTPS.
+  Passwords are hashed with Argon2, API key secrets are stored hashed, and sessions use signed tokens.
+  Production traffic should be served over HTTPS.
   No system is perfectly secure, so please use a unique password and keep your API keys private.
   See our <a href="/security">security page</a> for how to report a vulnerability.
 </p>
 
 <h2>Your choices</h2>
 <p>
-  You can update your profile and revoke API keys from the dashboard.
-  You can also request access to, correction of, or deletion of your personal information by contacting us.
-  Some data may be retained where the law or security needs require it.
+  You can change your password and revoke API keys from the dashboard, and you can view your active sessions on your profile page.
+  You can also contact us to request access to, correction of, or deletion of your personal information.
+  We may need to keep some records for security or legal reasons.
+</p>
+
+<h2>Administrators</h2>
+<p>
+  Administrators can access account information, zone data, and query logs as needed to operate and secure the service.
 </p>
 
 <h2>Children</h2>

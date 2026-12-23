@@ -33,14 +33,16 @@
 </ul>
 <p>
   We will not pursue legal action for good-faith research that follows these guidelines, and we aim to fix confirmed issues as quickly as we can.
+  We do not currently offer a paid bug bounty.
 </p>
 
 <h2>Our practices</h2>
 <ul>
-  <li>The code is open source and changes are reviewed before deployment.</li>
-  <li>Passwords are hashed with Argon2, and session tokens are signed.</li>
-  <li>Auth cookies are HTTP-only and use same-site protections, and production traffic uses HTTPS.</li>
-  <li>Admin access is limited, and sessions and API keys can be revoked.</li>
+  <li>The repository is open source, and CI runs formatting, linting, database migration checks, and tests.</li>
+  <li>Passwords are hashed with Argon2, API key secrets are stored hashed, and sessions use signed JWTs.</li>
+  <li>Auth cookies are HTTP-only and SameSite=Lax, and are marked Secure when the deployment is configured for HTTPS.</li>
+  <li>Admin routes require an admin account or an email listed in ADMIN_EMAILS.</li>
+  <li>API keys can be revoked from the dashboard, logging out revokes the current session, and resetting your password revokes all sessions.</li>
   <li>Abuse of hosted DNS content can be reported to the same address.</li>
 </ul>
 
