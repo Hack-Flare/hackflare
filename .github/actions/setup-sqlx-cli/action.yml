@@ -16,11 +16,16 @@ runs:
       if: steps.cache-sqlx.outputs.cache-hit != 'true'
       shell: bash
       run: |
+        if command -v sqlx >/dev/null && sqlx --version | grep -q '0.8.6'; then
+          echo "sqlx-cli 0.8.6 is already installed"
+          exit 0
+        fi
         cargo install sqlx-cli \
-        --version 0.8.6 \
-        --locked \
-        --no-default-features \
-        --features postgres,rustls
+          --version 0.8.6 \
+          --locked \
+          --no-default-features \
+          --features postgres,rustls \
+          --force
 
     - name: Verify sqlx-cli
       shell: bash
