@@ -67,6 +67,24 @@ pub struct HomeTemplate {
     pub header: PublicHeader,
 }
 
+#[derive(Template)]
+#[template(path = "legal/privacy.html")]
+pub struct PrivacyTemplate {
+    pub header: PublicHeader,
+}
+
+#[derive(Template)]
+#[template(path = "legal/terms.html")]
+pub struct TermsTemplate {
+    pub header: PublicHeader,
+}
+
+#[derive(Template)]
+#[template(path = "legal/security.html")]
+pub struct SecurityTemplate {
+    pub header: PublicHeader,
+}
+
 #[derive(Debug, Clone)]
 pub struct PublicHeader {
     pub is_signed_in: bool,
@@ -272,6 +290,9 @@ pub struct DashboardTemplate {
 
 impl_template_response!(
     HomeTemplate,
+    PrivacyTemplate,
+    TermsTemplate,
+    SecurityTemplate,
     LoginTemplate,
     RegisterTemplate,
     ForgotPasswordTemplate,

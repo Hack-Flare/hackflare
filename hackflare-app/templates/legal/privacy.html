@@ -1,0 +1,82 @@
+{% extends "legal/base.html" %}
+{% block legal_title %}Privacy Policy{% endblock %}
+{% block legal_content %}
+<h1>Privacy Policy</h1>
+<p class="legal-updated">Last updated: December 23, 2026</p>
+
+<p>
+  This policy explains what information Hackflare collects, how we use it, and the choices you have.
+  Hackflare is an open-source project maintained by its contributors.
+</p>
+
+<h2>Information we collect</h2>
+<ul>
+  <li><strong>Account information</strong> such as your name, email address, and profile details.</li>
+  <li><strong>Authentication data</strong> such as a hashed password, session records, and Hack Club Auth tokens when you sign in with Hack Club.</li>
+  <li><strong>Service data</strong> such as the domains, DNS zones, DNS records, and API keys you create.</li>
+  <li><strong>DNS query logs</strong> for the zones served by Hackflare, including query names, record types, timestamps, and resolver metadata.</li>
+  <li><strong>Technical data</strong> such as IP addresses, browser details, and request timestamps when you use the website or API.</li>
+</ul>
+
+<h2>How we use information</h2>
+<ul>
+  <li>To provide, operate, and secure the DNS service.</li>
+  <li>To authenticate you and keep your account and sessions working.</li>
+  <li>To investigate abuse, fraud, and security issues.</li>
+  <li>To understand usage and improve the product.</li>
+  <li>To respond to your requests and send service messages.</li>
+</ul>
+<p>
+  We do not sell your personal information.
+</p>
+
+<h2>Cookies</h2>
+<p>
+  We use essential cookies to keep you signed in, including access and refresh token cookies, and a cookie that remembers your light or dark theme preference.
+  You can clear cookies in your browser, but signing in again will be required.
+</p>
+
+<h2>Sharing</h2>
+<p>
+  We share information only with service providers that help us run Hackflare, such as hosting, email, and authentication providers, or when required by law.
+  These providers only receive what they need to perform their work.
+</p>
+
+<h2>Retention</h2>
+<p>
+  We keep account and DNS data while your account is active.
+  Query logs and technical data are kept for a limited period and then deleted or aggregated.
+  Some records may be kept longer when needed for security, legal, or abuse-prevention reasons.
+</p>
+
+<h2>Security</h2>
+<p>
+  Passwords are hashed with Argon2, sessions use signed tokens, and production traffic is served over HTTPS.
+  No system is perfectly secure, so please use a unique password and keep your API keys private.
+  See our <a href="/security">security page</a> for how to report a vulnerability.
+</p>
+
+<h2>Your choices</h2>
+<p>
+  You can update your profile and revoke API keys from the dashboard.
+  You can also request access to, correction of, or deletion of your personal information by contacting us.
+  Some data may be retained where the law or security needs require it.
+</p>
+
+<h2>Children</h2>
+<p>
+  Hackflare is not intended for children under 13, and we do not knowingly collect their personal information.
+</p>
+
+<h2>Changes</h2>
+<p>
+  We may update this policy as the service changes.
+  Material changes will be posted on this page with a new date.
+</p>
+
+<h2>Contact</h2>
+<p>
+  Questions about privacy can be sent to
+  <a href="mailto:contact@hackflare.net">contact@hackflare.net</a>.
+</p>
+{% endblock %}

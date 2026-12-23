@@ -455,6 +455,24 @@ select.input option {
   background-color: var(--card);
   color: var(--foreground);
 }
+.terms-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.terms-check input {
+  margin-top: 3px;
+  accent-color: var(--hf-flame);
+}
+.terms-check a {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .error-banner {
   background: color-mix(in oklab, var(--destructive) 10%, transparent);
   color: var(--destructive);
@@ -1744,6 +1762,16 @@ select.input option {
 .success-banner { background: color-mix(in oklab, var(--success) 12%, transparent); color: var(--success); padding: 12px; border-radius: var(--hf-radius-button); font-size: 0.875rem; margin-bottom: 16px; }
 .public-heading { margin-top: 24px; font-size: 2.5rem; font-weight: 700; }
 .public-message { margin-top: 16px; max-width: 720px; line-height: 1.7; }
+
+/* Legal pages */
+.legal-page { max-width: 820px; padding-block: 48px; }
+.legal-page h1 { margin: 0; font-size: 2.25rem; font-weight: 700; }
+.legal-page .legal-updated { margin: 8px 0 32px; color: var(--muted-foreground); font-size: 0.875rem; }
+.legal-page h2 { margin: 32px 0 10px; font-size: 1.25rem; font-weight: 650; }
+.legal-page p { margin: 0 0 12px; color: var(--muted-foreground); line-height: 1.7; }
+.legal-page ul { margin: 0 0 16px; padding-left: 22px; }
+.legal-page li { margin-bottom: 6px; color: var(--muted-foreground); line-height: 1.7; }
+.legal-page a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
 
 /* Team */
 .team-intro { padding-bottom: 0; }

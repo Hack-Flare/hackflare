@@ -292,6 +292,8 @@ pub struct RegisterForm {
     last_name: String,
     email: String,
     password: String,
+    #[serde(default)]
+    agree_terms: Option<String>,
 }
 
 pub async fn register_get(State(state): State<AppState>) -> Response {
@@ -317,6 +319,18 @@ pub async fn register_post(
         return Redirect::to("/login").into_response();
     }
     let dev_login_enabled = dev_login_enabled(&state).await;
+    if form.agree_terms.is_none() {
+        return RegisterTemplate {
+            error: Some(
+                "You must agree to the Terms of Service and Privacy Policy.".to_string(),
+            ),
+            first_name: form.first_name,
+            last_name: form.last_name,
+            email: form.email,
+            dev_login_enabled,
+        }
+        .into_response();
+    }
     match auth_routes::register_handler(
         State(state),
         ClientIp(address.ip()),

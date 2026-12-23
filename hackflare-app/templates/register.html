@@ -77,6 +77,13 @@ endblock %} {% block content %}
               required
             />
           </div>
+          <label class="terms-check">
+            <input type="checkbox" name="agree_terms" required />
+            <span>
+              I agree to the <a href="/terms" target="_blank" rel="noopener">Terms of Service</a>
+              and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.
+            </span>
+          </label>
           <button class="btn btn-orange btn-block" type="submit">
             Create account
           </button>

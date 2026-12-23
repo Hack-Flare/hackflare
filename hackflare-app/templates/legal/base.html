@@ -1,0 +1,15 @@
+{% extends "../base.html" %}
+{% block title %}{% block legal_title %}Legal{% endblock %} - Hackflare{% endblock %}
+{% block content %}
+<div class="flex flex-col min-h-screen">
+  {% include "../header.html" %}
+  <main class="flex-1">
+    <section class="section">
+      <div class="container legal-page">
+        {% block legal_content %}{% endblock %}
+      </div>
+    </section>
+  </main>
+  {% include "../footer.html" %}
+</div>
+{% endblock %}

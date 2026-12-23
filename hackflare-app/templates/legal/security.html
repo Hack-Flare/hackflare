@@ -1,0 +1,57 @@
+{% extends "legal/base.html" %}
+{% block legal_title %}Security{% endblock %}
+{% block legal_content %}
+<h1>Security</h1>
+<p class="legal-updated">Last updated: December 23, 2026</p>
+
+<p>
+  Security is a core part of Hackflare.
+  We are happy to hear from anyone who finds a problem, and we ask that you give us a chance to fix it before sharing it publicly.
+</p>
+
+<h2>Reporting a vulnerability</h2>
+<p>
+  Send reports to <a href="mailto:contact@hackflare.net">contact@hackflare.net</a> with the subject "Security report".
+  If the issue is in the open-source code, you can also open a private security advisory on the
+  <a href="https://github.com/Hack-Flare/hackflare" target="_blank" rel="noreferrer">GitHub repository</a>.
+</p>
+
+<h2>What to include</h2>
+<ul>
+  <li>A description of the issue and the impact you believe it has.</li>
+  <li>Steps to reproduce it, or a minimal proof of concept.</li>
+  <li>The affected URL, endpoint, version, or commit if you know it.</li>
+  <li>Your contact details if you want a reply or credit.</li>
+</ul>
+
+<h2>Guidelines</h2>
+<ul>
+  <li>Only test against your own account, domains, and data.</li>
+  <li>Do not disrupt the service, access other people's data, or use social engineering.</li>
+  <li>Do not run automated scanners that generate significant load.</li>
+  <li>Give us a reasonable window to resolve the issue before public disclosure.</li>
+</ul>
+<p>
+  We will not pursue legal action for good-faith research that follows these guidelines, and we aim to fix confirmed issues as quickly as we can.
+</p>
+
+<h2>Our practices</h2>
+<ul>
+  <li>The code is open source and changes are reviewed before deployment.</li>
+  <li>Passwords are hashed with Argon2, and session tokens are signed.</li>
+  <li>Auth cookies are HTTP-only and use same-site protections, and production traffic uses HTTPS.</li>
+  <li>Admin access is limited, and sessions and API keys can be revoked.</li>
+  <li>Abuse of hosted DNS content can be reported to the same address.</li>
+</ul>
+
+<h2>Out of scope</h2>
+<p>
+  Reports that only show a missing header without a concrete impact, automated scanner output, or issues in third-party services we depend on are usually out of scope.
+  When in doubt, send it anyway and we will take a look.
+</p>
+
+<h2>Contact</h2>
+<p>
+  Reach the team at <a href="mailto:contact@hackflare.net">contact@hackflare.net</a>.
+</p>
+{% endblock %}
