@@ -3,11 +3,12 @@
 use askama::Template;
 use axum::{
     extract::State,
-    http::HeaderMap,
+    http::{HeaderMap, header},
     response::{IntoResponse, Response},
 };
 
 use crate::{
+    flipper::{DISABLE_DOCS, DISABLE_HOME_PAGE},
     frontend::{
         pages::{
             PrivacyTemplate, SecurityTemplate, SitemapTemplate, TeamTemplate, TermsTemplate,
@@ -45,15 +46,34 @@ pub async fn security(State(state): State<AppState>, headers: HeaderMap) -> Secu
     }
 }
 
+/// `GET /robots.txt`.
+pub async fn robots(headers: HeaderMap) -> Response {
+    let body = format!(
+        "User-agent: *\nDisallow: /dash\nSitemap: {}/sitemap.xml\n",
+        origin_for(&headers)
+    );
+    (
+        [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
+        body,
+    )
+        .into_response()
+}
+
 /// `GET /sitemap.xml`.
-pub async fn sitemap(headers: HeaderMap) -> Response {
+pub async fn sitemap(State(state): State<AppState>, headers: HeaderMap) -> Response {
     let template = SitemapTemplate {
         origin: origin_for(&headers),
+        home_enabled: !state
+            .flags
+            .is_enabled(DISABLE_HOME_PAGE)
+            .await
+            .unwrap_or(false),
+        docs_enabled: !state.flags.is_enabled(DISABLE_DOCS).await.unwrap_or(false),
     };
     match template.render() {
         Ok(xml) => (
             axum::http::StatusCode::OK,
-            [(axum::http::header::CONTENT_TYPE, "application/xml")],
+            [(axum::http::header::CONTENT_TYPE, "application/xml; charset=utf-8")],
             xml,
         )
             .into_response(),

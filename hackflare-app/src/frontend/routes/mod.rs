@@ -79,6 +79,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/terms", get(public::terms))
         .route("/security", get(public::security))
         .route("/sitemap.xml", get(public::sitemap))
+        .route("/robots.txt", get(public::robots))
         .route("/dash", get(dash::index))
         .route("/dash/domains", get(dash::domains_get).post(dash::domains_post))
         .route("/dash/settings", get(dash::settings_get).post(dash::settings_post))
