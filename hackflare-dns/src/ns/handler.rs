@@ -183,7 +183,10 @@ impl DnsHandler {
                 .find_zone_name(&question.name)
                 .await
                 .unwrap_or_default();
-            let response = self.authority.answer(query, src, protocol).await;
+            let mut response = self.authority.answer(query, src, protocol).await;
+            response
+                .header
+                .set_recursion_available(self.dns_config.recursion_enabled);
             reply.response_code = response.header.rcode();
             reply.answers_count = response.answers.len();
             reply.reply = Reply::Message(response);

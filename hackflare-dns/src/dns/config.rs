@@ -58,7 +58,7 @@ impl DnsConfig {
     /// Load configuration from environment variables with sensible defaults.
     pub fn from_env() -> Self {
         Self {
-            recursion_enabled: env_bool("DNS_RECURSION_ENABLED", true),
+            recursion_enabled: env_bool("DNS_RECURSION_ENABLED", false),
             soa_mname: env_string("DNS_SOA_MNAME", "ns1.hackflare.net."),
             soa_rname: env_string("DNS_SOA_RNAME", "dns.hackflare.net."),
             soa_refresh: env_u32("DNS_SOA_REFRESH", 3600),
